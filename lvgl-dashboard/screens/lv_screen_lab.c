@@ -6,6 +6,7 @@
 static lv_mini_arc_gauge_t g_arc;
 static lv_mini_scope_t     g_scope;
 static lv_obj_t           *g_bl_label = NULL;
+static lv_obj_t           *g_key_leds[4] = {0};
 static mini210s_hw_t      *g_hw = NULL;
 
 static void on_led_switch(lv_event_t *e)
@@ -38,38 +39,38 @@ void lv_screen_lab_create(lv_obj_t *parent, mini210s_hw_t *hw)
 
     /* Top left: Flat Arc Gauge */
     lv_obj_t *card_arc = lv_obj_create(parent);
-    lv_obj_set_pos(card_arc, 4, 4);
-    lv_obj_set_size(card_arc, 250, 260);
+    lv_obj_set_pos(card_arc, 4, 2);
+    lv_obj_set_size(card_arc, 250, 232);
     lv_obj_set_style_bg_color(card_arc, lv_color_hex(0x1c1f29), 0);
     lv_obj_set_style_radius(card_arc, 16, 0);
     lv_obj_set_style_border_width(card_arc, 0, 0);
-    g_arc = lv_mini_arc_gauge_create(card_arc, 200, 0, 3300, 0x8b5cf6, "ADC AIN0", "mV");
+    g_arc = lv_mini_arc_gauge_create(card_arc, 188, 0, 3300, 0x8b5cf6, "ADC AIN0", "mV");
     lv_obj_center(g_arc.arc);
 
     /* Top right: Oscilloscope Chart */
     lv_obj_t *card_sc = lv_obj_create(parent);
-    lv_obj_set_pos(card_sc, 268, 4);
-    lv_obj_set_size(card_sc, 500, 260);
+    lv_obj_set_pos(card_sc, 268, 2);
+    lv_obj_set_size(card_sc, 500, 232);
     lv_obj_set_style_bg_color(card_sc, lv_color_hex(0x1c1f29), 0);
     lv_obj_set_style_radius(card_sc, 16, 0);
     lv_obj_set_style_border_width(card_sc, 0, 0);
     lv_obj_t *sc_lbl = lv_label_create(card_sc);
-    lv_label_set_text(sc_lbl, "lv_chart — Oscilloscope ADC AIN0 (mV)");
-    lv_obj_set_pos(sc_lbl, 6, 0);
-    g_scope = lv_mini_scope_create(card_sc, 466, 206, 0, 3300, 0x38bdf8);
-    lv_obj_align(g_scope.chart, LV_ALIGN_BOTTOM_MID, 0, 0);
+    lv_label_set_text(sc_lbl, "Oscilloscope ADC AIN0 (0..3.3 V)");
+    lv_obj_set_pos(sc_lbl, 6, -4);
+    g_scope = lv_mini_scope_create(card_sc, 466, 180, 0, 3300, 0x38bdf8);
+    lv_obj_align(g_scope.chart, LV_ALIGN_BOTTOM_MID, 0, 2);
 
-    /* Bottom left: 4 LED Switches */
+    /* Middle left: 4 LED Switches */
     lv_obj_t *card_sw = lv_obj_create(parent);
-    lv_obj_set_pos(card_sw, 4, 276);
-    lv_obj_set_size(card_sw, 376, 118);
+    lv_obj_set_pos(card_sw, 4, 242);
+    lv_obj_set_size(card_sw, 376, 98);
     lv_obj_set_style_bg_color(card_sw, lv_color_hex(0x1c1f29), 0);
     lv_obj_set_style_radius(card_sw, 16, 0);
     lv_obj_set_style_border_width(card_sw, 0, 0);
 
     for (int i = 0; i < 4; i++) {
         lv_obj_t *sw = lv_switch_create(card_sw);
-        lv_obj_set_pos(sw, 10 + i * 88, 16);
+        lv_obj_set_pos(sw, 10 + i * 88, 6);
         lv_obj_set_size(sw, 62, 34);
         if (mini210s_hw_get_led(hw, i))
             lv_obj_add_state(sw, LV_STATE_CHECKED);
@@ -79,13 +80,13 @@ void lv_screen_lab_create(lv_obj_t *parent, mini210s_hw_t *hw)
         char name[16];
         snprintf(name, sizeof(name), "LED %d", i + 1);
         lv_label_set_text(lbl, name);
-        lv_obj_set_pos(lbl, 18 + i * 88, 60);
+        lv_obj_set_pos(lbl, 18 + i * 88, 46);
     }
 
-    /* Bottom right: Backlight Slider */
+    /* Middle right: Backlight Slider */
     lv_obj_t *card_sl = lv_obj_create(parent);
-    lv_obj_set_pos(card_sl, 394, 276);
-    lv_obj_set_size(card_sl, 374, 118);
+    lv_obj_set_pos(card_sl, 394, 242);
+    lv_obj_set_size(card_sl, 374, 98);
     lv_obj_set_style_bg_color(card_sl, lv_color_hex(0x1c1f29), 0);
     lv_obj_set_style_radius(card_sl, 16, 0);
     lv_obj_set_style_border_width(card_sl, 0, 0);
@@ -94,14 +95,43 @@ void lv_screen_lab_create(lv_obj_t *parent, mini210s_hw_t *hw)
     char bbuf[32];
     snprintf(bbuf, sizeof(bbuf), "Luminosite : %d%%", mini210s_hw_get_backlight(hw));
     lv_label_set_text(g_bl_label, bbuf);
-    lv_obj_set_pos(g_bl_label, 12, 8);
+    lv_obj_set_pos(g_bl_label, 12, 2);
 
     lv_obj_t *sl = lv_slider_create(card_sl);
     lv_obj_set_size(sl, 326, 14);
-    lv_obj_align(sl, LV_ALIGN_BOTTOM_MID, 0, -18);
+    lv_obj_align(sl, LV_ALIGN_BOTTOM_MID, 0, -10);
     lv_slider_set_range(sl, 0, 100);
     lv_slider_set_value(sl, mini210s_hw_get_backlight(hw), LV_ANIM_OFF);
     lv_obj_add_event_cb(sl, on_bl_slider, LV_EVENT_VALUE_CHANGED, NULL);
+
+    /* Bottom bar: 4 physical board button indicator LEDs (K1..K4) */
+    lv_obj_t *card_keys = lv_obj_create(parent);
+    lv_obj_set_pos(card_keys, 4, 348);
+    lv_obj_set_size(card_keys, 764, 52);
+    lv_obj_set_style_bg_color(card_keys, lv_color_hex(0x1c1f29), 0);
+    lv_obj_set_style_radius(card_keys, 12, 0);
+    lv_obj_set_style_border_width(card_keys, 0, 0);
+    lv_obj_set_style_pad_all(card_keys, 0, 0);
+
+    lv_obj_t *klbl = lv_label_create(card_keys);
+    lv_label_set_text(klbl, "BOUTONS CARTE :");
+    lv_obj_set_style_text_color(klbl, lv_color_hex(0x94a3b8), 0);
+    lv_obj_set_pos(klbl, 16, 17);
+
+    static const uint32_t kcols[4] = { 0x22c55e, 0x38bdf8, 0xf59e0b, 0xef4444 };
+    for (int i = 0; i < 4; i++) {
+        g_key_leds[i] = lv_led_create(card_keys);
+        lv_obj_set_size(g_key_leds[i], 20, 20);
+        lv_obj_set_pos(g_key_leds[i], 195 + i * 140, 16);
+        lv_led_set_color(g_key_leds[i], lv_color_hex(kcols[i]));
+        lv_led_off(g_key_leds[i]);
+
+        lv_obj_t *kn = lv_label_create(card_keys);
+        char kbuf[16];
+        snprintf(kbuf, sizeof(kbuf), "BTN K%d", i + 1);
+        lv_label_set_text(kn, kbuf);
+        lv_obj_set_pos(kn, 224 + i * 140, 17);
+    }
 }
 
 void lv_screen_lab_tick(mini210s_hw_t *hw, double dt)
@@ -109,4 +139,14 @@ void lv_screen_lab_tick(mini210s_hw_t *hw, double dt)
     int32_t mv = (int32_t)mini210s_hw_read_adc_mv(hw, dt);
     lv_mini_arc_gauge_set_value(&g_arc, mv);
     lv_mini_scope_push(&g_scope, mv);
+
+    mini210s_hw_poll_keys(hw);
+    for (int i = 0; i < 4; i++) {
+        if (g_key_leds[i]) {
+            if (mini210s_hw_get_key(hw, i))
+                lv_led_on(g_key_leds[i]);
+            else
+                lv_led_off(g_key_leds[i]);
+        }
+    }
 }

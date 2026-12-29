@@ -52,6 +52,7 @@
 #define LV_USE_BUTTON   1
 #define LV_USE_CHART    1
 #define LV_USE_LABEL    1
+#define LV_USE_LED      1
 #define LV_USE_LINE     1
 #define LV_USE_SCALE    1
 #define LV_USE_SLIDER   1
