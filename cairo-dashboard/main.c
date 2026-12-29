@@ -130,10 +130,10 @@ int main(int argc, char **argv)
 
         ui_display_end_frame(disp);
 
-        /* Target ~30 FPS (~33 ms per frame) */
+        /* Target ~20 FPS (~50 ms per frame) to keep ARM Cortex-A8 CPU load low */
         double frame_ms = (now_sec() - cur_t) * 1000.0;
-        if (frame_ms < 33.0)
-            usleep((useconds_t)((33.0 - frame_ms) * 1000.0));
+        if (frame_ms < 50.0)
+            usleep((useconds_t)((50.0 - frame_ms) * 1000.0));
     }
 
     screen_lab_destroy();

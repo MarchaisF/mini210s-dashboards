@@ -5,6 +5,7 @@
 #include <fcntl.h>
 #include <linux/fb.h>
 #include <linux/input.h>
+#include <linux/kd.h>
 #include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -24,6 +25,7 @@ static void on_sigint(int sig)
 
 struct ui_display {
     int  fb_fd;
+    int  tty_fd;
     int  touch_fd;
     int  width;
     int  height;
@@ -64,12 +66,24 @@ ui_display_t *ui_display_open(const char *title, int width, int height)
         return NULL;
 
     d->fb_fd    = open("/dev/fb0", O_RDWR);
+    d->tty_fd   = -1;
     d->touch_fd = -1;
     if (d->fb_fd < 0) {
         perror("open(/dev/fb0)");
         free(d);
         return NULL;
     }
+
+    /* Hide Linux fbcon blinking console cursor ('_') while dashboard runs */
+    int cfd = open("/sys/class/graphics/fbcon/cursor_blink", O_WRONLY);
+    if (cfd >= 0) {
+        ssize_t r = write(cfd, "0\n", 2);
+        (void)r;
+        close(cfd);
+    }
+    d->tty_fd = open("/dev/tty1", O_RDWR);
+    if (d->tty_fd >= 0)
+        ioctl(d->tty_fd, KDSETMODE, KD_GRAPHICS);
 
     struct fb_var_screeninfo vinfo;
     struct fb_fix_screeninfo finfo;
@@ -176,6 +190,16 @@ void ui_display_poll_input(ui_display_t *d, ui_input_t *in)
 void ui_display_close(ui_display_t *d)
 {
     if (!d) return;
+    if (d->tty_fd >= 0) {
+        ioctl(d->tty_fd, KDSETMODE, KD_TEXT);
+        close(d->tty_fd);
+    }
+    int cfd = open("/sys/class/graphics/fbcon/cursor_blink", O_WRONLY);
+    if (cfd >= 0) {
+        ssize_t r = write(cfd, "1\n", 2);
+        (void)r;
+        close(cfd);
+    }
     if (d->touch_fd >= 0) close(d->touch_fd);
     if (d->cr) cairo_destroy(d->cr);
     if (d->surface) cairo_surface_destroy(d->surface);

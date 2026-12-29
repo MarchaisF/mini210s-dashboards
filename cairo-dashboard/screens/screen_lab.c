@@ -82,14 +82,10 @@ void screen_lab_update_draw(cairo_t *cr, const ui_input_t *in, mini210s_hw_t *hw
     if (ui_slider_handle(&g_bl_slider, in))
         mini210s_hw_set_backlight(hw, (int)(g_bl_slider.value + 0.5));
 
-    /* Background */
-    cairo_pattern_t *bg = cairo_pattern_create_linear(0, 42, 0, 480);
-    cairo_pattern_add_color_stop_rgb(bg, 0.0, 0.09, 0.12, 0.16);
-    cairo_pattern_add_color_stop_rgb(bg, 1.0, 0.05, 0.07, 0.09);
-    cairo_set_source(cr, bg);
+    /* Solid dark background (avoids per-frame full-screen software gradient on ARM) */
+    cairo_set_source_rgb(cr, 0.07, 0.09, 0.13);
     cairo_rectangle(cr, 0, 42, 800, 438);
     cairo_fill(cr);
-    cairo_pattern_destroy(bg);
 
     ui_gauge_draw(cr, &g_adc_gauge, mv);
     ui_scope_draw(cr, &g_scope);
