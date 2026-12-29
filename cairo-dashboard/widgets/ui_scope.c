@@ -34,23 +34,39 @@ void ui_scope_draw(cairo_t *cr, const ui_scope_t *s)
     cairo_set_line_width(cr, 2.0);
     cairo_stroke(cr);
 
-    double px0 = x + 10.0, py0 = y + 28.0;
-    double pw  = w - 20.0, ph  = h - 38.0;
+    double px0 = x + 46.0, py0 = y + 28.0;
+    double pw  = w - 56.0, ph  = h - 38.0;
 
-    /* Graticule grid */
+    /* Graticule grid (10x6 divisions) */
     cairo_set_source_rgba(cr, s->trace_color.r, s->trace_color.g, s->trace_color.b, 0.16);
     cairo_set_line_width(cr, 1.0);
-    for (int i = 1; i < 10; i++) {
+    for (int i = 0; i <= 10; i++) {
         double gx = px0 + (pw * i) / 10.0;
         cairo_move_to(cr, gx, py0);
         cairo_line_to(cr, gx, py0 + ph);
     }
-    for (int j = 1; j < 6; j++) {
+    for (int j = 0; j <= 6; j++) {
         double gy = py0 + (ph * j) / 6.0;
         cairo_move_to(cr, px0, gy);
         cairo_line_to(cr, px0 + pw, gy);
     }
     cairo_stroke(cr);
+
+    /* Y-axis numeric scale labels (top, 2/3, 1/3, bottom) */
+    cairo_select_font_face(cr, "Monospace", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_NORMAL);
+    cairo_set_font_size(cr, 9.5);
+    cairo_set_source_rgba(cr, s->trace_color.r, s->trace_color.g, s->trace_color.b, 0.75);
+    for (int j = 0; j <= 6; j += 2) {
+        double gy = py0 + (ph * j) / 6.0;
+        double v  = s->max_val - ((s->max_val - s->min_val) * j) / 6.0;
+        char ylbl[16];
+        if (s->max_val >= 1000.0)
+            snprintf(ylbl, sizeof(ylbl), "%.1fV", v / 1000.0);
+        else
+            snprintf(ylbl, sizeof(ylbl), "%.0f", v);
+        cairo_move_to(cr, x + 6.0, gy + 3.5);
+        cairo_show_text(cr, ylbl);
+    }
 
     /* Center dashed reference line */
     cairo_set_source_rgba(cr, s->trace_color.r, s->trace_color.g, s->trace_color.b, 0.28);

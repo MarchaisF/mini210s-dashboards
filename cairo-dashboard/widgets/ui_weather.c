@@ -15,6 +15,7 @@ void ui_weather_draw_icon(cairo_t *cr, double cx, double cy, double r, weather_i
         cairo_pattern_add_color_stop_rgba(sg, 0.6, 0.96, 0.62, 0.04, 1.0);
         cairo_pattern_add_color_stop_rgba(sg, 1.0, 0.96, 0.62, 0.04, 0.0);
         cairo_set_source(cr, sg);
+        cairo_new_path(cr);
         cairo_arc(cr, sx, sy, r * 0.58, 0, 2 * M_PI);
         cairo_fill(cr);
         cairo_pattern_destroy(sg);
@@ -30,8 +31,11 @@ void ui_weather_draw_icon(cairo_t *cr, double cx, double cy, double r, weather_i
             cairo_pattern_add_color_stop_rgb(cg, 1.0, 0.58, 0.64, 0.72);
         }
         cairo_set_source(cr, cg);
+        cairo_new_path(cr);
         cairo_arc(cr, cx - r * 0.22, cy + r * 0.12, r * 0.27, 0, 2 * M_PI);
+        cairo_new_sub_path(cr);
         cairo_arc(cr, cx + r * 0.10, cy + r * 0.04, r * 0.33, 0, 2 * M_PI);
+        cairo_new_sub_path(cr);
         cairo_arc(cr, cx + r * 0.40, cy + r * 0.15, r * 0.23, 0, 2 * M_PI);
         cairo_fill(cr);
         cairo_pattern_destroy(cg);

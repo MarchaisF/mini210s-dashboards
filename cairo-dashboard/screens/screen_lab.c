@@ -21,11 +21,14 @@ static double        g_cpu_timer = 0.0;
 
 void screen_lab_init(mini210s_hw_t *hw)
 {
-    ui_gauge_init(&g_adc_gauge, 175, 192, 120, 0.0, 3300.0, 2600.0,
-                  "ADC AIN0", "mV", (ui_color_t){ 0.22, 0.74, 0.97, 1.0 });
+    ui_gauge_init(&g_adc_gauge, 175, 192, 120, 0.0, 3500.0, 2800.0,
+                  "ADC AIN0 (V)", "mV", (ui_color_t){ 0.22, 0.74, 0.97, 1.0 });
+    g_adc_gauge.major_ticks   = 7;      /* 0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5 V */
+    g_adc_gauge.label_divisor = 1000.0;
+    g_adc_gauge.tick_fmt      = "%.1f";
 
     ui_scope_init(&g_scope, (ui_rect_t){ 332, 52, 448, 196 }, 0.0, 3300.0,
-                  "CH1: AIN0  (mV)", (ui_color_t){ 0.13, 0.77, 0.37, 1.0 });
+                  "CH1: AIN0  550mV/div", (ui_color_t){ 0.13, 0.77, 0.37, 1.0 });
 
     g_volt_digit = (ui_digit_t){
         .rect     = { 332, 258, 214, 68 },

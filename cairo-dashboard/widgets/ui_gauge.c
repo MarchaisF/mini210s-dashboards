@@ -17,6 +17,7 @@ void ui_gauge_init(ui_gauge_t *g, double cx, double cy, double radius,
     g->major_ticks     = 8;
     g->minor_per_major = 5;
     g->label_divisor   = (max_val >= 2000.0) ? 1000.0 : 1.0;
+    g->tick_fmt        = "%.0f";
     g->title           = title ? title : "";
     g->unit            = unit ? unit : "";
     g->accent          = accent;
@@ -120,7 +121,7 @@ static void build_static_cache(ui_gauge_t *g)
         if (major) {
             char buf[16];
             double printed = v / (g->label_divisor > 0.0 ? g->label_divisor : 1.0);
-            snprintf(buf, sizeof(buf), "%.0f", printed);
+            snprintf(buf, sizeof(buf), g->tick_fmt ? g->tick_fmt : "%.0f", printed);
             double rt = R * 0.54;
             if (v >= g->warn_val)
                 cairo_set_source_rgb(cr, 0.97, 0.44, 0.44);

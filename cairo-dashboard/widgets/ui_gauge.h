@@ -19,6 +19,7 @@ typedef struct {
     int         major_ticks;    /* Number of major scale divisions (e.g. 8) */
     int         minor_per_major;/* Sub-ticks per major division (e.g. 5) */
     double      label_divisor;  /* Divide printed tick numbers by this (e.g. 1000 for RPM x1000) */
+    const char *tick_fmt;       /* printf format for major tick labels (default "%.0f") */
     const char *title;
     const char *unit;
     ui_color_t  accent;         /* Digital inset accent color */

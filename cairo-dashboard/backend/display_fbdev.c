@@ -149,10 +149,14 @@ void ui_display_end_frame(ui_display_t *d)
     if (copy_w > d->fb_stride)
         copy_w = d->fb_stride;
 
-    for (int y = 0; y < copy_h; y++) {
-        memcpy(d->fb_mem + (size_t)y * (size_t)d->fb_stride,
-               src + (size_t)y * (size_t)src_stride,
-               (size_t)copy_w);
+    if (src_stride == d->fb_stride && copy_w == d->fb_stride) {
+        memcpy(d->fb_mem, src, (size_t)copy_h * (size_t)d->fb_stride);
+    } else {
+        for (int y = 0; y < copy_h; y++) {
+            memcpy(d->fb_mem + (size_t)y * (size_t)d->fb_stride,
+                   src + (size_t)y * (size_t)src_stride,
+                   (size_t)copy_w);
+        }
     }
 }
 
