@@ -103,8 +103,9 @@
     <button class="tab active" onclick="setMode('cairo_lab', this)">1. Cairo — Labo &amp; Oscilloscope</button>
     <button class="tab" onclick="setMode('cairo_auto', this)">2. Cairo — Tableau de Bord Voiture</button>
     <button class="tab" onclick="setMode('cairo_weather', this)">3. Cairo — Station Météo</button>
-    <button class="tab lvgl" onclick="setMode('lvgl_all', this)">4. LVGL 9 — Dashboard Comparatif</button>
-    <button class="tab lvgl" onclick="setMode('lvgl_auto', this)">5. LVGL 9 — Auto &amp; Météo</button>
+    <button class="tab lvgl" onclick="setMode('lvgl_all', this)">4. LVGL 9 — Labo &amp; Scope</button>
+    <button class="tab lvgl" onclick="setMode('lvgl_auto', this)">5. LVGL 9 — Auto (Aiguilles)</button>
+    <button class="tab lvgl" onclick="setMode('lvgl_weather', this)">6. LVGL 9 — Station Météo</button>
   </div>
 
   <div class="bezel">
@@ -823,96 +824,119 @@ function renderLvglAll() {
   ctx.fillText('Material Dark Theme  |  fbdev', 782, 28);
 
   // Card 1: LVGL Arc Gauge (flat style)
-  roundRect(20, 60, 260, 270, 18);
+  roundRect(16, 52, 250, 232, 16);
   ctx.fillStyle = '#1c1f29';
   ctx.fill();
-  const cx = 150, cy = 200, r = 84;
-  const val = Math.round((Math.sin(t * 1.4) * 0.35 + 0.55) * 100);
+  const cx = 141, cy = 172, r = 74;
+  const val = Math.round((Math.sin(t * 1.4) * 0.35 + 0.55) * 3300);
   ctx.lineCap = 'round';
-  ctx.lineWidth = 16;
+  ctx.lineWidth = 14;
   ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI*0.75, Math.PI*2.25); ctx.strokeStyle = '#2d3242'; ctx.stroke();
-  ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI*0.75, Math.PI*0.75 + (val/100)*Math.PI*1.5); ctx.strokeStyle = '#8b5cf6'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI*0.75, Math.PI*0.75 + (val/3300)*Math.PI*1.5); ctx.strokeStyle = '#8b5cf6'; ctx.stroke();
   ctx.lineCap = 'butt';
   ctx.textAlign = 'center';
-  ctx.font = '700 38px Segoe UI, sans-serif';
+  ctx.font = '700 28px Segoe UI, sans-serif';
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(val + '%', cx, cy + 10);
+  ctx.fillText(val + 'mV', cx, cy + 8);
   ctx.font = '500 13px Segoe UI, sans-serif';
   ctx.fillStyle = '#9ca3af';
-  ctx.fillText('lv_arc • ADC AIN0', cx, cy + 36);
-  ctx.fillText('Puissance / Charge', cx, 90);
+  ctx.fillText('ADC AIN0', cx, cy + 32);
 
-  // Card 2: LVGL Chart (Oscilloscope)
-  roundRect(298, 60, 482, 270, 18);
+  // Card 2: LVGL Oscilloscope Chart (clean title)
+  roundRect(280, 52, 504, 232, 16);
   ctx.fillStyle = '#1c1f29';
   ctx.fill();
   ctx.textAlign = 'left';
-  ctx.font = '600 14px Segoe UI, sans-serif';
+  ctx.font = '600 13px Segoe UI, sans-serif';
   ctx.fillStyle = '#e5e7eb';
-  ctx.fillText('lv_chart — Acquisition temps réel', 318, 90);
+  ctx.fillText('Oscilloscope ADC AIN0 (0..3.3 V)', 298, 76);
 
-  // Flat grid
   ctx.strokeStyle = '#2a2f3d';
   ctx.lineWidth = 1;
   for (let i = 0; i < 5; i++) {
-    const gy = 115 + i * 44;
-    ctx.beginPath(); ctx.moveTo(318, gy); ctx.lineTo(760, gy); ctx.stroke();
+    const gy = 96 + i * 40;
+    ctx.beginPath(); ctx.moveTo(298, gy); ctx.lineTo(766, gy); ctx.stroke();
   }
   ctx.beginPath();
   for (let i = 0; i < state.scopeBuf.length; i++) {
-    const px = 318 + (i / (state.scopeBuf.length - 1)) * 442;
-    const py = 205 - state.scopeBuf[i] * 72;
+    const px = 298 + (i / (state.scopeBuf.length - 1)) * 468;
+    const py = 178 - state.scopeBuf[i] * 66;
     if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
   }
   ctx.strokeStyle = '#38bdf8';
   ctx.lineWidth = 3;
   ctx.stroke();
 
-  // Bottom Card 1: LVGL Toggle Switches (Material pill style)
-  roundRect(20, 346, 368, 114, 18);
+  // Middle Card 1: LVGL Toggle Switches (LED1..4)
+  roundRect(16, 294, 376, 102, 16);
   ctx.fillStyle = '#1c1f29';
   ctx.fill();
-  ctx.font = '600 13px Segoe UI, sans-serif';
-  ctx.fillStyle = '#9ca3af';
-  ctx.fillText('lv_switch — GPIO LED1..4', 36, 370);
   for (let i = 0; i < 4; i++) {
-    const sx = 34 + i * 88, sy = 388;
+    const sx = 32 + i * 88, sy = 314;
     const on = state.leds[i];
-    roundRect(sx, sy, 64, 34, 17);
+    roundRect(sx, sy, 62, 34, 17);
     ctx.fillStyle = on ? '#8b5cf6' : '#323846';
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(on ? sx + 47 : sx + 17, sy + 17, 13, 0, Math.PI * 2);
+    ctx.arc(on ? sx + 45 : sx + 17, sy + 17, 13, 0, Math.PI * 2);
     ctx.fillStyle = '#ffffff';
     ctx.fill();
     ctx.font = '600 12px Segoe UI, sans-serif';
     ctx.fillStyle = '#cbd5e1';
     ctx.textAlign = 'center';
-    ctx.fillText(`LED${i+1}`, sx + 32, sy + 52);
+    ctx.fillText(`LED ${i+1}`, sx + 31, sy + 56);
   }
 
-  // Bottom Card 2: LVGL Slider
-  roundRect(404, 346, 376, 114, 18);
+  // Middle Card 2: LVGL Backlight Slider + Live CPU Load Bargraph
+  roundRect(406, 294, 378, 102, 16);
   ctx.fillStyle = '#1c1f29';
   ctx.fill();
   ctx.textAlign = 'left';
-  ctx.font = '600 13px Segoe UI, sans-serif';
-  ctx.fillStyle = '#9ca3af';
-  ctx.fillText('lv_slider — Luminosité', 424, 374);
-  ctx.textAlign = 'right';
-  ctx.fillStyle = '#a78bfa';
-  ctx.fillText(Math.round(state.slider * 100) + '%', 756, 374);
-
-  roundRect(425, 405, 325, 10, 5);
+  ctx.font = '600 12px Segoe UI, sans-serif';
+  ctx.fillStyle = '#e5e7eb';
+  ctx.fillText('Luminosite : ' + Math.round(state.slider * 100) + '%', 424, 314);
+  roundRect(424, 326, 340, 8, 4);
   ctx.fillStyle = '#2d3242';
   ctx.fill();
-  roundRect(425, 405, 325 * state.slider, 10, 5);
+  roundRect(424, 326, 340 * state.slider, 8, 4);
   ctx.fillStyle = '#8b5cf6';
   ctx.fill();
   ctx.beginPath();
-  ctx.arc(425 + 325 * state.slider, 410, 14, 0, Math.PI * 2);
+  ctx.arc(424 + 340 * state.slider, 330, 10, 0, Math.PI * 2);
   ctx.fillStyle = '#ffffff';
   ctx.fill();
+
+  const cpuPct = Math.round(11 + Math.sin(t * 1.1) * 4);
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillText('Charge CPU : ' + cpuPct + '%', 424, 358);
+  roundRect(424, 368, 340, 14, 6);
+  ctx.fillStyle = '#2d3242';
+  ctx.fill();
+  roundRect(424, 368, 340 * (cpuPct / 100), 14, 6);
+  ctx.fillStyle = '#22c55e';
+  ctx.fill();
+
+  // Bottom Bar: 4 physical board button lv_led indicators (BTN K1..K4)
+  roundRect(16, 406, 768, 56, 12);
+  ctx.fillStyle = '#1c1f29';
+  ctx.fill();
+  ctx.font = '600 12px Segoe UI, sans-serif';
+  ctx.fillStyle = '#94a3b8';
+  ctx.textAlign = 'left';
+  ctx.fillText('BOUTONS CARTE :', 32, 438);
+  const kcols = ['#22c55e', '#38bdf8', '#f59e0b', '#ef4444'];
+  const actK = Math.floor(t * 0.9) % 4;
+  for (let i = 0; i < 4; i++) {
+    const lx = 210 + i * 140, ly = 434;
+    const on = (i === actK);
+    ctx.beginPath(); ctx.arc(lx, ly, 10, 0, Math.PI * 2);
+    ctx.fillStyle = on ? kcols[i] : '#2d3242';
+    if (on) { ctx.shadowColor = kcols[i]; ctx.shadowBlur = 12; } else { ctx.shadowBlur = 0; }
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = on ? '#ffffff' : '#9ca3af';
+    ctx.fillText(`BTN K${i + 1}`, lx + 18, ly + 4);
+  }
 }
 
 // ============================================================================
@@ -986,6 +1010,64 @@ function renderLvglAuto() {
   ctx.fillText('42 819 km', 400, 346);
 }
 
+// ============================================================================
+// SCREEN 6: LVGL 9 WEATHER STATION (with vector pictograms)
+// ============================================================================
+function renderLvglWeather() {
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(0, 0, 800, 480);
+
+  ctx.fillStyle = '#1c1f29';
+  ctx.fillRect(0, 0, 800, 42);
+  ctx.font = '600 14px Segoe UI, sans-serif';
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'left';
+  ctx.fillText('LVGL 9.2  •  Station Météo (Open-Meteo + pictogrammes)', 18, 26);
+
+  // Top current card
+  roundRect(16, 56, 768, 175, 16);
+  ctx.fillStyle = '#1e293b';
+  ctx.fill();
+  ctx.font = '600 18px Segoe UI, sans-serif';
+  ctx.fillStyle = '#93c5fd';
+  ctx.textAlign = 'left';
+  ctx.fillText('Paris, FR  (Open-Meteo Live)', 34, 86);
+
+  drawSunCloud(86, 152, 46, 'partly');
+  ctx.font = '700 44px Segoe UI, sans-serif';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText('14 C', 152, 164);
+  ctx.font = '500 15px Segoe UI, sans-serif';
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillText('Éclaircies', 292, 144);
+  ctx.fillText('Humidité : 64%   |   Vent : 14 km/h   |   Pression : 1018 hPa', 292, 170);
+
+  // Bottom 4-day cards
+  const days = [
+    { d: 'MERCREDI', ic: 'sun',    lo: '6', hi: '15', desc: 'Ensoleillé' },
+    { d: 'JEUDI',    ic: 'partly', lo: '7', hi: '13', desc: 'Variable'   },
+    { d: 'VENDREDI', ic: 'rain',   lo: '5', hi: '10', desc: 'Averses'    },
+    { d: 'SAMEDI',   ic: 'cloud',  lo: '4', hi: '11', desc: 'Nuageux'    }
+  ];
+  days.forEach((d, i) => {
+    const x = 16 + i * 195, y = 248, w = 183, h = 208;
+    roundRect(x, y, w, h, 16);
+    ctx.fillStyle = '#1e293b';
+    ctx.fill();
+    ctx.textAlign = 'center';
+    ctx.font = '600 14px Segoe UI, sans-serif';
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillText(d.d, x + w / 2, y + 26);
+    drawSunCloud(x + w / 2, y + 92, 32, d.ic);
+    ctx.font = '700 18px Segoe UI, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(`${d.hi} / ${d.lo} C`, x + w / 2, y + 166);
+    ctx.font = '500 13px Segoe UI, sans-serif';
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText(d.desc, x + w / 2, y + 190);
+  });
+}
+
 // Animation loop
 function tick() {
   if (document.getElementById('chkAnim').checked) {
@@ -1002,6 +1084,7 @@ function tick() {
   else if (mode === 'cairo_weather') renderCairoWeather();
   else if (mode === 'lvgl_all') renderLvglAll();
   else if (mode === 'lvgl_auto') renderLvglAuto();
+  else if (mode === 'lvgl_weather') renderLvglWeather();
 
   requestAnimationFrame(tick);
 }
