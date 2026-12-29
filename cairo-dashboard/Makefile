@@ -13,7 +13,7 @@ LDFLAGS := $(shell pkg-config --libs cairo) -lm
 COMMON_SRCS := ../common/mini210s_hw.c ../common/weather_client.c
 WIDGET_SRCS := widgets/ui_gauge.c widgets/ui_scope.c widgets/ui_digit.c \
                widgets/ui_bargraph.c widgets/ui_switch.c widgets/ui_slider.c \
-               widgets/ui_weather.c
+               widgets/ui_led.c widgets/ui_weather.c
 SCREEN_SRCS := screens/screen_lab.c screens/screen_auto.c screens/screen_weather.c
 
 ifeq ($(BACKEND),sdl2)

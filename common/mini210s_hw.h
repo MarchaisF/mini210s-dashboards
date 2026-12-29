@@ -17,6 +17,8 @@ typedef struct {
     bool has_backlight;
     bool sim_mode;
     bool led_state[4];
+    bool key_state[4];  /* Physical board buttons K1..K4 (gpio-keys) */
+    int  keys_fd;
     int  backlight_pct;
     /* CPU load tracking */
     uint64_t prev_idle;
@@ -26,6 +28,10 @@ typedef struct {
 
 void   mini210s_hw_init(mini210s_hw_t *hw);
 void   mini210s_hw_set_sim(mini210s_hw_t *hw, bool sim);
+
+/* Poll physical board buttons K1..K4 (gpio-keys) */
+void   mini210s_hw_poll_keys(mini210s_hw_t *hw);
+bool   mini210s_hw_get_key(const mini210s_hw_t *hw, int index);
 
 /* Returns raw ADC value [0..4095] (or simulated waveform in sim mode) */
 int    mini210s_hw_read_adc_raw(mini210s_hw_t *hw, double dt);

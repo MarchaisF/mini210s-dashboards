@@ -26,11 +26,26 @@ static void write_sysfs_str(const char *path, const char *val)
 void mini210s_hw_init(mini210s_hw_t *hw)
 {
     memset(hw, 0, sizeof(*hw));
+    hw->keys_fd       = -1;
     hw->has_adc       = (access(ADC_SYSFS_PATH, R_OK) == 0);
     hw->has_leds      = (access("/sys/class/leds/mini210s:led1/brightness", W_OK) == 0);
     hw->has_backlight = (access(BL_SYSFS_PATH, W_OK) == 0);
     hw->sim_mode      = !hw->has_adc;
     hw->backlight_pct = 80;
+
+    /* Auto-detect physical board buttons (gpio-keys: K1..K4 -> KEY_1..KEY_4) */
+    for (int i = 0; i < 12; i++) {
+        char dev[32], name[128] = {0};
+        snprintf(dev, sizeof(dev), "/dev/input/event%d", i);
+        int fd = open(dev, O_RDONLY | O_NONBLOCK);
+        if (fd < 0) continue;
+        ioctl(fd, EVIOCGNAME(sizeof(name) - 1), name);
+        if (strstr(name, "gpio-keys")) {
+            hw->keys_fd = fd;
+            break;
+        }
+        close(fd);
+    }
 
     if (hw->has_leds) {
         for (int i = 0; i < 4; i++) {
@@ -40,6 +55,28 @@ void mini210s_hw_init(mini210s_hw_t *hw)
         hw->led_state[0] = true;
         hw->led_state[2] = true;
     }
+}
+
+void mini210s_hw_poll_keys(mini210s_hw_t *hw)
+{
+    if (hw->keys_fd < 0)
+        return;
+    struct input_event ev;
+    while (read(hw->keys_fd, &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
+        if (ev.type == EV_KEY) {
+            if (ev.code == KEY_1) hw->key_state[0] = (ev.value != 0);
+            else if (ev.code == KEY_2) hw->key_state[1] = (ev.value != 0);
+            else if (ev.code == KEY_3) hw->key_state[2] = (ev.value != 0);
+            else if (ev.code == KEY_4) hw->key_state[3] = (ev.value != 0);
+        }
+    }
+}
+
+bool mini210s_hw_get_key(const mini210s_hw_t *hw, int index)
+{
+    if (index < 0 || index >= 4)
+        return false;
+    return hw->key_state[index];
 }
 
 void mini210s_hw_set_sim(mini210s_hw_t *hw, bool sim)

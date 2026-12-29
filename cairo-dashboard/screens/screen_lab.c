@@ -2,6 +2,7 @@
 #include "../widgets/ui_bargraph.h"
 #include "../widgets/ui_digit.h"
 #include "../widgets/ui_gauge.h"
+#include "../widgets/ui_led.h"
 #include "../widgets/ui_scope.h"
 #include "../widgets/ui_slider.h"
 #include "../widgets/ui_switch.h"
@@ -14,19 +15,20 @@ static ui_digit_t    g_volt_digit;
 static ui_bargraph_t g_cpu_bar;
 static ui_switch_t   g_led_sw[4];
 static ui_slider_t   g_bl_slider;
+static ui_led_t      g_key_led[4];
 static double        g_cpu_pct = 20.0;
 static double        g_cpu_timer = 0.0;
 
 void screen_lab_init(mini210s_hw_t *hw)
 {
-    ui_gauge_init(&g_adc_gauge, 175, 198, 124, 0.0, 3300.0, 2600.0,
+    ui_gauge_init(&g_adc_gauge, 175, 192, 120, 0.0, 3300.0, 2600.0,
                   "ADC AIN0", "mV", (ui_color_t){ 0.22, 0.74, 0.97, 1.0 });
 
-    ui_scope_init(&g_scope, (ui_rect_t){ 332, 54, 448, 200 }, 0.0, 3300.0,
+    ui_scope_init(&g_scope, (ui_rect_t){ 332, 52, 448, 196 }, 0.0, 3300.0,
                   "CH1: AIN0  (mV)", (ui_color_t){ 0.13, 0.77, 0.37, 1.0 });
 
     g_volt_digit = (ui_digit_t){
-        .rect     = { 332, 266, 214, 68 },
+        .rect     = { 332, 258, 214, 68 },
         .label    = "TENSION ADC",
         .unit     = "V",
         .fmt      = "%.2f",
@@ -36,7 +38,7 @@ void screen_lab_init(mini210s_hw_t *hw)
     };
 
     g_cpu_bar = (ui_bargraph_t){
-        .rect     = { 558, 266, 222, 68 },
+        .rect     = { 558, 258, 222, 68 },
         .label    = "CHARGE CPU",
         .min_val  = 0.0,
         .max_val  = 100.0,
@@ -46,7 +48,7 @@ void screen_lab_init(mini210s_hw_t *hw)
     static const char *led_names[4] = { "LED 1", "LED 2", "LED 3", "LED 4" };
     for (int i = 0; i < 4; i++) {
         g_led_sw[i] = (ui_switch_t){
-            .rect     = { 24 + i * 86, 350, 74, 74 },
+            .rect     = { 24 + i * 86, 338, 74, 72 },
             .label    = led_names[i],
             .on_color = { 0.22, 0.74, 0.97, 1.0 },
             .state    = mini210s_hw_get_led(hw, i)
@@ -54,7 +56,7 @@ void screen_lab_init(mini210s_hw_t *hw)
     }
 
     g_bl_slider = (ui_slider_t){
-        .rect    = { 386, 350, 394, 74 },
+        .rect    = { 386, 338, 394, 72 },
         .label   = "RETROECLAIRAGE 1-WIRE",
         .unit    = "%",
         .min_val = 0.0,
@@ -62,12 +64,30 @@ void screen_lab_init(mini210s_hw_t *hw)
         .value   = (double)mini210s_hw_get_backlight(hw),
         .accent  = { 0.22, 0.74, 0.97, 1.0 }
     };
+
+    static const char *key_names[4] = { "BTN K1", "BTN K2", "BTN K3", "BTN K4" };
+    static const ui_color_t key_cols[4] = {
+        { 0.13, 0.77, 0.37, 1.0 },
+        { 0.22, 0.74, 0.97, 1.0 },
+        { 0.96, 0.62, 0.04, 1.0 },
+        { 0.94, 0.27, 0.27, 1.0 }
+    };
+    for (int i = 0; i < 4; i++) {
+        g_key_led[i] = (ui_led_t){
+            .cx     = 225 + i * 145,
+            .cy     = 446,
+            .radius = 10.0,
+            .label  = key_names[i],
+            .color  = key_cols[i]
+        };
+    }
 }
 
 void screen_lab_update_draw(cairo_t *cr, const ui_input_t *in, mini210s_hw_t *hw, double dt)
 {
     double mv = mini210s_hw_read_adc_mv(hw, dt);
     ui_scope_push(&g_scope, mv);
+    mini210s_hw_poll_keys(hw);
 
     g_cpu_timer += dt;
     if (g_cpu_timer >= 0.5) {
@@ -94,6 +114,23 @@ void screen_lab_update_draw(cairo_t *cr, const ui_input_t *in, mini210s_hw_t *hw
     for (int i = 0; i < 4; i++)
         ui_switch_draw(cr, &g_led_sw[i]);
     ui_slider_draw(cr, &g_bl_slider);
+
+    /* Bottom physical board buttons indicator bar (K1..K4 -> gpio-keys) */
+    ui_rounded_rect(cr, 24, 422, 756, 46, 10.0);
+    cairo_set_source_rgb(cr, 0.04, 0.06, 0.09);
+    cairo_fill_preserve(cr);
+    cairo_set_source_rgb(cr, 0.17, 0.21, 0.27);
+    cairo_set_line_width(cr, 1.2);
+    cairo_stroke(cr);
+
+    cairo_select_font_face(cr, "Sans", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
+    cairo_set_font_size(cr, 11.5);
+    cairo_set_source_rgb(cr, 0.58, 0.64, 0.72);
+    cairo_move_to(cr, 40, 450);
+    cairo_show_text(cr, "BOUTONS CARTE :");
+
+    for (int i = 0; i < 4; i++)
+        ui_led_draw(cr, &g_key_led[i], mini210s_hw_get_key(hw, i));
 }
 
 void screen_lab_destroy(void)
