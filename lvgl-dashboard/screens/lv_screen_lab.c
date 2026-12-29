@@ -6,8 +6,11 @@
 static lv_mini_arc_gauge_t g_arc;
 static lv_mini_scope_t     g_scope;
 static lv_obj_t           *g_bl_label = NULL;
+static lv_obj_t           *g_cpu_bar  = NULL;
+static lv_obj_t           *g_cpu_lbl  = NULL;
 static lv_obj_t           *g_key_leds[4] = {0};
 static mini210s_hw_t      *g_hw = NULL;
+static double              g_cpu_timer = 0.0;
 
 static void on_led_switch(lv_event_t *e)
 {
@@ -83,26 +86,42 @@ void lv_screen_lab_create(lv_obj_t *parent, mini210s_hw_t *hw)
         lv_obj_set_pos(lbl, 18 + i * 88, 46);
     }
 
-    /* Middle right: Backlight Slider */
+    /* Middle right: Backlight Slider + CPU Load Bargraph */
     lv_obj_t *card_sl = lv_obj_create(parent);
     lv_obj_set_pos(card_sl, 394, 242);
     lv_obj_set_size(card_sl, 374, 98);
     lv_obj_set_style_bg_color(card_sl, lv_color_hex(0x1c1f29), 0);
     lv_obj_set_style_radius(card_sl, 16, 0);
     lv_obj_set_style_border_width(card_sl, 0, 0);
+    lv_obj_set_style_pad_all(card_sl, 8, 0);
 
     g_bl_label = lv_label_create(card_sl);
     char bbuf[32];
     snprintf(bbuf, sizeof(bbuf), "Luminosite : %d%%", mini210s_hw_get_backlight(hw));
     lv_label_set_text(g_bl_label, bbuf);
-    lv_obj_set_pos(g_bl_label, 12, 2);
+    lv_obj_set_pos(g_bl_label, 4, -2);
 
     lv_obj_t *sl = lv_slider_create(card_sl);
-    lv_obj_set_size(sl, 326, 14);
-    lv_obj_align(sl, LV_ALIGN_BOTTOM_MID, 0, -10);
+    lv_obj_set_size(sl, 338, 10);
+    lv_obj_set_pos(sl, 8, 22);
     lv_slider_set_range(sl, 0, 100);
     lv_slider_set_value(sl, mini210s_hw_get_backlight(hw), LV_ANIM_OFF);
     lv_obj_add_event_cb(sl, on_bl_slider, LV_EVENT_VALUE_CHANGED, NULL);
+
+    g_cpu_lbl = lv_label_create(card_sl);
+    lv_label_set_text(g_cpu_lbl, "Charge CPU : 0%");
+    lv_obj_set_style_text_color(g_cpu_lbl, lv_color_hex(0x94a3b8), 0);
+    lv_obj_set_pos(g_cpu_lbl, 4, 42);
+
+    g_cpu_bar = lv_bar_create(card_sl);
+    lv_obj_set_size(g_cpu_bar, 342, 14);
+    lv_obj_set_pos(g_cpu_bar, 6, 64);
+    lv_bar_set_range(g_cpu_bar, 0, 100);
+    lv_bar_set_value(g_cpu_bar, 0, LV_ANIM_OFF);
+    lv_obj_set_style_bg_color(g_cpu_bar, lv_color_hex(0x2d3242), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(g_cpu_bar, lv_color_hex(0x22c55e), LV_PART_INDICATOR);
+    lv_obj_set_style_radius(g_cpu_bar, 6, LV_PART_MAIN);
+    lv_obj_set_style_radius(g_cpu_bar, 6, LV_PART_INDICATOR);
 
     /* Bottom bar: 4 physical board button indicator LEDs (K1..K4) */
     lv_obj_t *card_keys = lv_obj_create(parent);
@@ -148,5 +167,17 @@ void lv_screen_lab_tick(mini210s_hw_t *hw, double dt)
             else
                 lv_led_off(g_key_leds[i]);
         }
+    }
+
+    g_cpu_timer += dt;
+    if (g_cpu_timer >= 0.5 && g_cpu_bar && g_cpu_lbl) {
+        g_cpu_timer = 0.0;
+        int pct = (int)(mini210s_hw_read_cpu_pct(hw) + 0.5);
+        lv_bar_set_value(g_cpu_bar, pct, LV_ANIM_ON);
+        uint32_t col = (pct >= 80) ? 0xef4444 : (pct >= 60) ? 0xf59e0b : 0x22c55e;
+        lv_obj_set_style_bg_color(g_cpu_bar, lv_color_hex(col), LV_PART_INDICATOR);
+        char cbuf[32];
+        snprintf(cbuf, sizeof(cbuf), "Charge CPU : %d%%", pct);
+        lv_label_set_text(g_cpu_lbl, cbuf);
     }
 }
