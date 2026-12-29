@@ -4,14 +4,45 @@
 #include "../common/mini210s_hw.h"
 #include "../common/weather_client.h"
 
+#include <fcntl.h>
+#include <linux/kd.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/ioctl.h>
 #include <unistd.h>
 
 static volatile sig_atomic_t g_stop = 0;
 static mini210s_hw_t g_hw;
+
+static int fbcon_hide_cursor(void)
+{
+    int cfd = open("/sys/class/graphics/fbcon/cursor_blink", O_WRONLY);
+    if (cfd >= 0) {
+        ssize_t r = write(cfd, "0\n", 2);
+        (void)r;
+        close(cfd);
+    }
+    int tty_fd = open("/dev/tty1", O_RDWR);
+    if (tty_fd >= 0)
+        ioctl(tty_fd, KDSETMODE, KD_GRAPHICS);
+    return tty_fd;
+}
+
+static void fbcon_restore_cursor(int tty_fd)
+{
+    if (tty_fd >= 0) {
+        ioctl(tty_fd, KDSETMODE, KD_TEXT);
+        close(tty_fd);
+    }
+    int cfd = open("/sys/class/graphics/fbcon/cursor_blink", O_WRONLY);
+    if (cfd >= 0) {
+        ssize_t r = write(cfd, "1\n", 2);
+        (void)r;
+        close(cfd);
+    }
+}
 
 static void on_sigint(int sig)
 {
@@ -41,6 +72,8 @@ int main(int argc, char **argv)
 
     signal(SIGINT, on_sigint);
     signal(SIGTERM, on_sigint);
+
+    int tty_fd = fbcon_hide_cursor();
 
     mini210s_hw_init(&g_hw);
 
@@ -86,5 +119,6 @@ int main(int argc, char **argv)
         usleep(delay_ms * 1000);
     }
 
+    fbcon_restore_cursor(tty_fd);
     return 0;
 }

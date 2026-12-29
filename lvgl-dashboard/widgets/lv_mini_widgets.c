@@ -9,10 +9,24 @@ lv_mini_needle_gauge_t lv_mini_needle_gauge_create(lv_obj_t *parent, int32_t siz
 {
     lv_mini_needle_gauge_t g = {0};
     g.unit       = unit ? unit : "";
-    g.needle_len = (size / 2) - 24;
+    g.needle_len = (size / 2) - 34;
 
-    g.scale = lv_scale_create(parent);
-    lv_obj_set_size(g.scale, size, size);
+    /* Outer circular metallic bezel container so g.scale has pad=0, border=0
+     * and lv_scale_set_line_needle_value() pivots at the exact dial center. */
+    lv_obj_t *bezel = lv_obj_create(parent);
+    lv_obj_set_size(bezel, size, size);
+    lv_obj_set_style_bg_opa(bezel, LV_OPA_COVER, 0);
+    lv_obj_set_style_bg_color(bezel, lv_color_hex(0x141822), 0);
+    lv_obj_set_style_radius(bezel, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_border_width(bezel, 5, 0);
+    lv_obj_set_style_border_color(bezel, lv_color_hex(0x475569), 0);
+    lv_obj_set_style_pad_all(bezel, 0, 0);
+    lv_obj_remove_flag(bezel, LV_OBJ_FLAG_SCROLLABLE);
+
+    int32_t inner = size - 22;
+    g.scale = lv_scale_create(bezel);
+    lv_obj_set_size(g.scale, inner, inner);
+    lv_obj_center(g.scale);
     lv_scale_set_mode(g.scale, LV_SCALE_MODE_ROUND_INNER);
     lv_scale_set_range(g.scale, min_v, max_v);
     lv_scale_set_angle_range(g.scale, 270);
@@ -21,13 +35,9 @@ lv_mini_needle_gauge_t lv_mini_needle_gauge_create(lv_obj_t *parent, int32_t siz
     lv_scale_set_major_tick_every(g.scale, 5);
     lv_scale_set_label_show(g.scale, true);
 
-    /* Dark circular dial styling */
-    lv_obj_set_style_bg_opa(g.scale, LV_OPA_COVER, 0);
-    lv_obj_set_style_bg_color(g.scale, lv_color_hex(0x141822), 0);
-    lv_obj_set_style_radius(g.scale, LV_RADIUS_CIRCLE, 0);
-    lv_obj_set_style_border_width(g.scale, 4, 0);
-    lv_obj_set_style_border_color(g.scale, lv_color_hex(0x475569), 0);
-    lv_obj_set_style_pad_all(g.scale, 12, 0);
+    lv_obj_set_style_bg_opa(g.scale, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_border_width(g.scale, 0, 0);
+    lv_obj_set_style_pad_all(g.scale, 0, 0);
     lv_obj_set_style_length(g.scale, 10, LV_PART_INDICATOR);
     lv_obj_set_style_length(g.scale, 5, LV_PART_ITEMS);
     lv_obj_set_style_line_color(g.scale, lv_color_hex(0xe2e8f0), LV_PART_INDICATOR);
@@ -54,39 +64,42 @@ lv_mini_needle_gauge_t lv_mini_needle_gauge_create(lv_obj_t *parent, int32_t siz
     }
 
     /* Title label */
-    lv_obj_t *lbl_title = lv_label_create(g.scale);
+    lv_obj_t *lbl_title = lv_label_create(bezel);
     lv_label_set_text(lbl_title, title ? title : "");
     lv_obj_set_style_text_color(lbl_title, lv_color_hex(0x94a3b8), 0);
     lv_obj_align(lbl_title, LV_ALIGN_CENTER, 0, -size / 5);
 
     /* Digital readout at bottom of dial */
-    g.value_label = lv_label_create(g.scale);
+    g.value_label = lv_label_create(bezel);
     lv_obj_set_style_text_font(g.value_label, &lv_font_montserrat_20, 0);
     lv_obj_set_style_text_color(g.value_label, lv_color_hex(0x38bdf8), 0);
     lv_obj_align(g.value_label, LV_ALIGN_CENTER, 0, size / 4);
 
-    /* Animated line needle */
+    /* Animated line needle (child of g.scale with 0 pad/border -> exact center pivot) */
     g.needle = lv_line_create(g.scale);
     lv_obj_set_style_line_width(g.needle, 5, LV_PART_MAIN);
     lv_obj_set_style_line_rounded(g.needle, true, LV_PART_MAIN);
     lv_obj_set_style_line_color(g.needle, lv_color_hex(0xff3b30), LV_PART_MAIN);
 
     /* Center hub cap */
-    lv_obj_t *hub = lv_obj_create(g.scale);
-    lv_obj_set_size(hub, 18, 18);
+    lv_obj_t *hub = lv_obj_create(bezel);
+    lv_obj_set_size(hub, 20, 20);
     lv_obj_set_style_radius(hub, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_color(hub, lv_color_hex(0x94a3b8), 0);
     lv_obj_set_style_border_width(hub, 2, 0);
     lv_obj_set_style_border_color(hub, lv_color_hex(0x0f172a), 0);
     lv_obj_center(hub);
 
+    lv_obj_update_layout(bezel);
     lv_mini_needle_gauge_set_value(&g, min_v);
+    g.scale = bezel; /* Expose outer bezel for caller alignment, keep scale via needle parent */
     return g;
 }
 
 void lv_mini_needle_gauge_set_value(lv_mini_needle_gauge_t *g, int32_t value)
 {
-    lv_scale_set_line_needle_value(g->scale, g->needle, g->needle_len, value);
+    lv_obj_t *real_scale = lv_obj_get_parent(g->needle);
+    lv_scale_set_line_needle_value(real_scale, g->needle, g->needle_len, value);
     char buf[32];
     snprintf(buf, sizeof(buf), "%d %s", (int)value, g->unit);
     lv_label_set_text(g->value_label, buf);
