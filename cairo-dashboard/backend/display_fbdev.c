@@ -117,6 +117,12 @@ ui_display_t *ui_display_open(const char *title, int width, int height)
         if (d->touch_fd >= 0) {
             probe_touch_axis(d->touch_fd, ABS_MT_POSITION_X, &d->touch_min_x, &d->touch_max_x, width - 1);
             probe_touch_axis(d->touch_fd, ABS_MT_POSITION_Y, &d->touch_min_y, &d->touch_max_y, height - 1);
+            /* If kernel touchscreen-swapped-x-y swapped absinfo limits to portrait
+             * while reporting landscape coordinates, normalize to display dimensions. */
+            if (d->touch_max_x == height - 1 && d->touch_max_y == width - 1) {
+                d->touch_max_x = width - 1;
+                d->touch_max_y = height - 1;
+            }
             fprintf(stderr, "[fbdev] Touchscreen: %s (X:%d..%d Y:%d..%d)\n",
                     touch_dev, d->touch_min_x, d->touch_max_x, d->touch_min_y, d->touch_max_y);
         }
@@ -161,6 +167,9 @@ static int scale_axis(int raw, int min_v, int max_v, int out_max)
 
 void ui_display_poll_input(ui_display_t *d, ui_input_t *in)
 {
+    bool saw_down = false;
+    bool saw_up   = false;
+
     if (d->touch_fd >= 0) {
         struct input_event ev;
         while (read(d->touch_fd, &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
@@ -170,10 +179,16 @@ void ui_display_poll_input(ui_display_t *d, ui_input_t *in)
                 } else if (ev.code == ABS_MT_POSITION_Y || ev.code == ABS_Y) {
                     d->cur_y = scale_axis(ev.value, d->touch_min_y, d->touch_max_y, d->height);
                 } else if (ev.code == ABS_MT_TRACKING_ID) {
-                    d->cur_pressed = (ev.value >= 0);
+                    bool down = (ev.value >= 0);
+                    if (down && !d->cur_pressed) saw_down = true;
+                    if (!down && d->cur_pressed) saw_up   = true;
+                    d->cur_pressed = down;
                 }
             } else if (ev.type == EV_KEY && ev.code == BTN_TOUCH) {
-                d->cur_pressed = (ev.value != 0);
+                bool down = (ev.value != 0);
+                if (down && !d->cur_pressed) saw_down = true;
+                if (!down && d->cur_pressed) saw_up   = true;
+                d->cur_pressed = down;
             }
         }
     }
@@ -181,8 +196,8 @@ void ui_display_poll_input(ui_display_t *d, ui_input_t *in)
     in->x         = d->cur_x;
     in->y         = d->cur_y;
     in->pressed   = d->cur_pressed;
-    in->just_down = (d->cur_pressed && !d->prev_pressed);
-    in->just_up   = (!d->cur_pressed && d->prev_pressed);
+    in->just_down = saw_down || (d->cur_pressed && !d->prev_pressed);
+    in->just_up   = saw_up   || (!d->cur_pressed && d->prev_pressed);
     in->quit      = (g_stop != 0);
     d->prev_pressed = d->cur_pressed;
 }
