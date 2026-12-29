@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Mini210s (800×480) — Comparatif Visuel Cairo vs LVGL 9</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #10141b;
+    color: #e6edf3;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+  h1 { font-size: 20px; font-weight: 600; letter-spacing: .3px; }
+  .subtitle { color: #8b949e; font-size: 13px; text-align: center; max-width: 820px; }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+  }
+  .tab {
+    background: #1b2230;
+    color: #c9d1d9;
+    border: 1px solid #30363d;
+    padding: 9px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all .15s;
+  }
+  .tab:hover { border-color: #58a6ff; color: #fff; }
+  .tab.active {
+    background: #1f6feb;
+    border-color: #388bfd;
+    color: #fff;
+    box-shadow: 0 0 14px rgba(31,111,235,0.45);
+  }
+  .tab.lvgl.active {
+    background: #8957e5;
+    border-color: #a371f7;
+    box-shadow: 0 0 14px rgba(137,87,229,0.45);
+  }
+  .bezel {
+    background: linear-gradient(145deg, #272d38, #141820);
+    padding: 14px;
+    border-radius: 16px;
+    border: 1px solid #30363d;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+  }
+  .screen-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #8b949e;
+    margin-bottom: 8px;
+    padding: 0 4px;
+  }
+  canvas {
+    display: block;
+    width: 800px;
+    height: 480px;
+    border-radius: 4px;
+    cursor: pointer;
+    background: #000;
+  }
+  .controls {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    font-size: 13px;
+    color: #8b949e;
+    background: #161b22;
+    padding: 10px 18px;
+    border-radius: 10px;
+    border: 1px solid #30363d;
+  }
+  .controls label { display: flex; align-items: center; gap: 8px; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .badge-cairo { background: rgba(31,111,235,0.2); color: #58a6ff; border: 1px solid rgba(88,166,255,0.4); }
+  .badge-lvgl  { background: rgba(137,87,229,0.2); color: #bc8cff; border: 1px solid rgba(188,140,255,0.4); }
+</style>
+</head>
+<body>
+  <h1>FriendlyARM Mini210s — Aperçu 800×480 : Cairo vs LVGL 9</h1>
+  <p class="subtitle">
+    Clique sur les onglets pour comparer le rendu <strong>Cairo</strong> (biseaux métalliques, aiguilles réalistes, oscilloscope phosphore, météo)
+    et le rendu <strong>LVGL 9</strong> (style flat / Material dark moderne). Les sliders et switches sur l'écran sont interactifs à la souris !
+  </p>
+
+  <div class="tabs">
+    <button class="tab active" onclick="setMode('cairo_lab', this)">1. Cairo — Labo &amp; Oscilloscope</button>
+    <button class="tab" onclick="setMode('cairo_auto', this)">2. Cairo — Tableau de Bord Voiture</button>
+    <button class="tab" onclick="setMode('cairo_weather', this)">3. Cairo — Station Météo</button>
+    <button class="tab lvgl" onclick="setMode('lvgl_all', this)">4. LVGL 9 — Dashboard Comparatif</button>
+    <button class="tab lvgl" onclick="setMode('lvgl_auto', this)">5. LVGL 9 — Auto &amp; Météo</button>
+  </div>
+
+  <div class="bezel">
+    <div class="screen-label">
+      <span>FriendlyARM S700 — 800×480 ARGB8888 (/dev/fb0) + Goodix GT801 Touch</span>
+      <span id="techBadge" class="badge badge-cairo">CAIRO 2D (C + /dev/fb0)</span>
+    </div>
+    <canvas id="screen" width="800" height="480"></canvas>
+  </div>
+
+  <div class="controls">
+    <label><input type="checkbox" id="chkAnim" checked> Animation temps réel (simulation ADC / vitesse / oscilloscope)</label>
+    <span>|</span>
+    <span id="hint">Astuce : clique sur les switches LED1..4 ou glisse le slider directement sur l'écran 800×480.</span>
+  </div>
+
+<script>
+const canvas = document.getElementById('screen');
+const ctx = canvas.getContext('2d');
+let mode = 'cairo_lab';
+let t = 0;
+
+// Interactive state (simulating Mini210s hardware)
+const state = {
+  leds: [true, false, true, false],
+  slider: 0.72,
+  draggingSlider: false,
+  scopeBuf: new Array(160).fill(0),
+  rpm: 2800,
+  speed: 86,
+  temp: 89,
+  fuel: 0.68
+};
+
+function setMode(m, btn) {
+  mode = m;
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const badge = document.getElementById('techBadge');
+  if (m.startsWith('cairo')) {
+    badge.textContent = 'CAIRO 2D (C + /dev/fb0 + evdev)';
+    badge.className = 'badge badge-cairo';
+  } else {
+    badge.textContent = 'LVGL 9 (C + Linux fbdev + evdev)';
+    badge.className = 'badge badge-lvgl';
+  }
+}
+
+// Mouse / touch interaction on the 800x480 canvas
+function getPos(e) {
+  const r = canvas.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * 800 / r.width, y: (e.clientY - r.top) * 480 / r.height };
+}
+canvas.addEventListener('mousedown', e => {
+  const p = getPos(e);
+  if (mode === 'cairo_lab') {
+    // 4 switches at y=362..412
+    for (let i = 0; i < 4; i++) {
+      const sx = 30 + i * 86;
+      if (p.x >= sx && p.x <= sx + 74 && p.y >= 355 && p.y <= 425) state.leds[i] = !state.leds[i];
+    }
+    if (p.x >= 400 && p.x <= 765 && p.y >= 365 && p.y <= 425) {
+      state.draggingSlider = true;
+      state.slider = Math.max(0, Math.min(1, (p.x - 415) / 335));
+    }
+  } else if (mode === 'lvgl_all') {
+    for (let i = 0; i < 4; i++) {
+      const sx = 30 + i * 88;
+      if (p.x >= sx && p.x <= sx + 72 && p.y >= 355 && p.y <= 420) state.leds[i] = !state.leds[i];
+    }
+    if (p.x >= 415 && p.x <= 765 && p.y >= 365 && p.y <= 425) {
+      state.draggingSlider = true;
+      state.slider = Math.max(0, Math.min(1, (p.x - 425) / 325));
+    }
+  }
+});
+canvas.addEventListener('mousemove', e => {
+  if (!state.draggingSlider) return;
+  const p = getPos(e);
+  state.slider = Math.max(0, Math.min(1, (p.x - 415) / 335));
+});
+window.addEventListener('mouseup', () => state.draggingSlider = false);
+
+// Helper: rounded rect
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+// ============================================================================
+// CAIRO HELPER: Photorealistic Metallic Analog Gauge
+// ============================================================================
+function drawCairoGauge(cx, cy, R, value, minV, maxV, label, unit, redStart, accent='#38bdf8') {
+  ctx.save();
+  // Outer drop shadow
+  ctx.shadowColor = 'rgba(0,0,0,0.75)';
+  ctx.shadowBlur = 16;
+  ctx.shadowOffsetY = 6;
+  // Brushed aluminum outer bezel
+  let g = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+  g.addColorStop(0, '#9aa4b2');
+  g.addColorStop(0.28, '#3b424d');
+  g.addColorStop(0.55, '#cfd6e0');
+  g.addColorStop(0.82, '#282d36');
+  g.addColorStop(1, '#757f8d');
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+
+  // Inner dark metallic rim
+  let g2 = ctx.createLinearGradient(cx, cy - R, cx, cy + R);
+  g2.addColorStop(0, '#14171d');
+  g2.addColorStop(1, '#39414f');
+  ctx.beginPath();
+  ctx.arc(cx, cy, R * 0.91, 0, Math.PI * 2);
+  ctx.fillStyle = g2;
+  ctx.fill();
+
+  // Dial face (deep radial gradient)
+  let gf = ctx.createRadialGradient(cx, cy - R * 0.25, R * 0.08, cx, cy, R * 0.87);
+  gf.addColorStop(0, '#222834');
+  gf.addColorStop(0.7, '#11151c');
+  gf.addColorStop(1, '#090b0f');
+  ctx.beginPath();
+  ctx.arc(cx, cy, R * 0.86, 0, Math.PI * 2);
+  ctx.fillStyle = gf;
+  ctx.fill();
+
+  const startA = Math.PI * 0.75;
+  const endA   = Math.PI * 2.25;
+  const span   = endA - startA;
+
+  // Colored warning arc
+  const redA = startA + ((redStart - minV) / (maxV - minV)) * span;
+  ctx.lineWidth = R * 0.055;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R * 0.75, startA, redA);
+  ctx.strokeStyle = 'rgba(56,189,248,0.22)';
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, R * 0.75, redA, endA);
+  ctx.strokeStyle = 'rgba(239,68,68,0.75)';
+  ctx.stroke();
+
+  // Ticks & numbers
+  const majorCount = 8;
+  const minorPerMajor = 5;
+  const totalTicks = majorCount * minorPerMajor;
+  for (let i = 0; i <= totalTicks; i++) {
+    const frac = i / totalTicks;
+    const a = startA + frac * span;
+    const isMajor = (i % minorPerMajor === 0);
+    const vTick = minV + frac * (maxV - minV);
+    const r1 = R * (isMajor ? 0.68 : 0.73);
+    const r2 = R * 0.81;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+    ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
+    ctx.lineWidth = isMajor ? 2.4 : 1.1;
+    ctx.strokeStyle = vTick >= redStart ? '#ef4444' : (isMajor ? '#e2e8f0' : '#64748b');
+    ctx.stroke();
+
+    if (isMajor) {
+      const rt = R * 0.54;
+      ctx.font = `600 ${Math.round(R * 0.115)}px Segoe UI, sans-serif`;
+      ctx.fillStyle = vTick >= redStart ? '#f87171' : '#cbd5e1';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const txt = maxV >= 1000 ? (vTick / 1000).toFixed(0) : Math.round(vTick).toString();
+      ctx.fillText(txt, cx + Math.cos(a) * rt, cy + Math.sin(a) * rt);
+    }
+  }
+
+  // Label & digital inset
+  ctx.font = `600 ${Math.round(R * 0.095)}px Segoe UI, sans-serif`;
+  ctx.fillStyle = '#94a3b8';
+  ctx.textAlign = 'center';
+  ctx.fillText(label, cx, cy - R * 0.23);
+
+  // Recessed LCD readout
+  const rw = R * 0.68, rh = R * 0.23;
+  roundRect(cx - rw/2, cy + R * 0.36, rw, rh, 5);
+  ctx.fillStyle = '#070c12';
+  ctx.fill();
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.font = `700 ${Math.round(R * 0.145)}px Consolas, monospace`;
+  ctx.fillStyle = accent;
+  ctx.shadowColor = accent;
+  ctx.shadowBlur = 8;
+  ctx.fillText(`${Math.round(value)} ${unit}`, cx, cy + R * 0.48);
+  ctx.shadowBlur = 0;
+
+  // Needle
+  const clamped = Math.max(minV, Math.min(maxV, value));
+  const na = startA + ((clamped - minV) / (maxV - minV)) * span;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(na);
+  ctx.shadowColor = 'rgba(239,68,68,0.65)';
+  ctx.shadowBlur = 10;
+  ctx.beginPath();
+  ctx.moveTo(-R * 0.18, -3.5);
+  ctx.lineTo(R * 0.74, -1.2);
+  ctx.lineTo(R * 0.74, 1.2);
+  ctx.lineTo(-R * 0.18, 3.5);
+  ctx.closePath();
+  ctx.fillStyle = '#ff3b30';
+  ctx.fill();
+  ctx.restore();
+
+  // Center metallic cap
+  let gc = ctx.createRadialGradient(cx - 4, cy - 4, 2, cx, cy, R * 0.13);
+  gc.addColorStop(0, '#e2e8f0');
+  gc.addColorStop(0.5, '#475569');
+  gc.addColorStop(1, '#0f172a');
+  ctx.beginPath();
+  ctx.arc(cx, cy, R * 0.12, 0, Math.PI * 2);
+  ctx.fillStyle = gc;
+  ctx.fill();
+
+  // Glass glare arc (top half)
+  let gl = ctx.createLinearGradient(cx, cy - R * 0.85, cx, cy + R * 0.1);
+  gl.addColorStop(0, 'rgba(255,255,255,0.16)');
+  gl.addColorStop(0.6, 'rgba(255,255,255,0.03)');
+  gl.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.beginPath();
+  ctx.ellipse(cx, cy - R * 0.34, R * 0.65, R * 0.42, 0, 0, Math.PI * 2);
+  ctx.fillStyle = gl;
+  ctx.fill();
+  ctx.restore();
+}
+
+// ============================================================================
+// SCREEN 1: CAIRO LAB & OSCILLOSCOPE
+// ============================================================================
+function renderCairoLab() {
+  // Brushed dark carbon background
+  let bg = ctx.createLinearGradient(0, 0, 0, 480);
+  bg.addColorStop(0, '#181e29');
+  bg.addColorStop(1, '#0d1117');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 800, 480);
+
+  // Header bar
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.fillRect(0, 0, 800, 38);
+  ctx.strokeStyle = '#2b3445';
+  ctx.beginPath(); ctx.moveTo(0, 38); ctx.lineTo(800, 38); ctx.stroke();
+  ctx.font = '600 14px Segoe UI, sans-serif';
+  ctx.fillStyle = '#e2e8f0';
+  ctx.textAlign = 'left';
+  ctx.fillText('MINI210S INSTRUMENTATION — CAIRO 2D', 16, 24);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = '600 13px Consolas, monospace';
+  ctx.fillText('S5PV210 1.0GHz  |  ADC AIN0  |  30 FPS', 784, 24);
+
+  // Analog Gauge (left)
+  const adcVal = Math.round((Math.sin(t * 1.4) * 0.35 + 0.55) * 4095);
+  drawCairoGauge(175, 192, 128, adcVal * 3.3 / 4095 * 1000, 0, 3300, 'ADC AIN0', 'mV', 2600, '#38bdf8');
+
+  // Oscilloscope panel (top right)
+  const ox = 335, oy = 56, ow = 445, oh = 205;
+  roundRect(ox, oy, ow, oh, 10);
+  ctx.fillStyle = '#07110d';
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#2d3b4e';
+  ctx.stroke();
+
+  // Scope grid
+  ctx.save();
+  ctx.strokeStyle = 'rgba(34,197,94,0.16)';
+  ctx.lineWidth = 1;
+  for (let gx = ox + 40; gx < ox + ow; gx += 40) {
+    ctx.beginPath(); ctx.moveTo(gx, oy + 26); ctx.lineTo(gx, oy + oh - 10); ctx.stroke();
+  }
+  for (let gy = oy + 46; gy < oy + oh; gy += 32) {
+    ctx.beginPath(); ctx.moveTo(ox + 10, gy); ctx.lineTo(ox + ow - 10, gy); ctx.stroke();
+  }
+  // Scope header
+  ctx.font = '600 12px Consolas, monospace';
+  ctx.fillStyle = '#4ade80';
+  ctx.textAlign = 'left';
+  ctx.fillText('CH1: AIN0  500mV/div  20ms/div   TRIG: AUTO', ox + 14, oy + 19);
+
+  // Phosphor waveform
+  ctx.beginPath();
+  for (let i = 0; i < state.scopeBuf.length; i++) {
+    const px = ox + 12 + (i / (state.scopeBuf.length - 1)) * (ow - 24);
+    const py = oy + 115 - state.scopeBuf[i] * 68;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.strokeStyle = '#22c55e';
+  ctx.lineWidth = 2.4;
+  ctx.shadowColor = '#22c55e';
+  ctx.shadowBlur = 10;
+  ctx.stroke();
+  ctx.restore();
+
+  // Digital OLED 7-seg style readout + VU bargraph (middle right)
+  roundRect(335, 274, 215, 68, 8);
+  ctx.fillStyle = '#090d14';
+  ctx.fill();
+  ctx.strokeStyle = '#2b3445';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.font = '600 11px Segoe UI, sans-serif';
+  ctx.fillStyle = '#64748b';
+  ctx.textAlign = 'left';
+  ctx.fillText('FREQUENCE / VPP', 348, 292);
+  ctx.font = '700 28px Consolas, monospace';
+  ctx.fillStyle = '#f59e0b';
+  ctx.shadowColor = 'rgba(245,158,11,0.55)';
+  ctx.shadowBlur = 10;
+  ctx.fillText((2.48 + Math.sin(t)*0.12).toFixed(2) + ' V', 348, 328);
+  ctx.shadowBlur = 0;
+
+  // Segmented Bargraph (CPU / Signal)
+  roundRect(562, 274, 218, 68, 8);
+  ctx.fillStyle = '#090d14';
+  ctx.fill();
+  ctx.strokeStyle = '#2b3445';
+  ctx.stroke();
+  ctx.font = '600 11px Segoe UI, sans-serif';
+  ctx.fillStyle = '#64748b';
+  ctx.fillText('NIVEAU SIGNAL / CPU', 574, 292);
+  const segs = 16;
+  const activeSegs = Math.round((Math.sin(t * 2.1) * 0.35 + 0.55) * segs);
+  for (let i = 0; i < segs; i++) {
+    const sx = 574 + i * 12.2;
+    const on = i < activeSegs;
+    const col = i > 12 ? '#ef4444' : (i > 9 ? '#f59e0b' : '#22c55e');
+    ctx.fillStyle = on ? col : '#1e293b';
+    if (on) { ctx.shadowColor = col; ctx.shadowBlur = 6; } else { ctx.shadowBlur = 0; }
+    roundRect(sx, 304, 9, 26, 2);
+    ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+
+  // Bottom left: 4 tactile illuminated switches (Mini210s LED1..LED4)
+  for (let i = 0; i < 4; i++) {
+    const sx = 30 + i * 86, sy = 356, sw = 74, sh = 74;
+    const on = state.leds[i];
+    roundRect(sx, sy, sw, sh, 10);
+    let sg = ctx.createLinearGradient(sx, sy, sx, sy + sh);
+    sg.addColorStop(0, on ? '#1e3a5f' : '#242b38');
+    sg.addColorStop(1, on ? '#0f1f36' : '#141922');
+    ctx.fillStyle = sg;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = on ? '#38bdf8' : '#334155';
+    ctx.stroke();
+
+    // Glowing LED indicator bar
+    roundRect(sx + 18, sy + 12, sw - 36, 7, 3);
+    ctx.fillStyle = on ? '#38bdf8' : '#1e293b';
+    if (on) { ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 10; }
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.font = '700 13px Segoe UI, sans-serif';
+    ctx.fillStyle = on ? '#e0f2fe' : '#94a3b8';
+    ctx.textAlign = 'center';
+    ctx.fillText(`LED ${i + 1}`, sx + sw / 2, sy + 44);
+    ctx.font = '600 10px Consolas, monospace';
+    ctx.fillStyle = on ? '#38bdf8' : '#475569';
+    ctx.fillText(on ? 'ON' : 'OFF', sx + sw / 2, sy + 62);
+  }
+
+  // Bottom right: Realistic Slider (Backlight / Setpoint)
+  roundRect(395, 356, 385, 74, 10);
+  ctx.fillStyle = '#121822';
+  ctx.fill();
+  ctx.strokeStyle = '#2b3445';
+  ctx.stroke();
+  ctx.font = '600 12px Segoe UI, sans-serif';
+  ctx.fillStyle = '#94a3b8';
+  ctx.textAlign = 'left';
+  ctx.fillText('RETROECLAIRAGE 1-WIRE / CONSIGNE', 412, 378);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = '700 13px Consolas, monospace';
+  ctx.fillText(`${Math.round(state.slider * 100)} %`, 762, 378);
+
+  // Track
+  const tx = 415, ty = 403, tw = 335;
+  roundRect(tx, ty - 5, tw, 10, 5);
+  ctx.fillStyle = '#090d14';
+  ctx.fill();
+  ctx.strokeStyle = '#334155';
+  ctx.stroke();
+
+  roundRect(tx, ty - 5, tw * state.slider, 10, 5);
+  let fg = ctx.createLinearGradient(tx, 0, tx + tw, 0);
+  fg.addColorStop(0, '#0284c7');
+  fg.addColorStop(1, '#38bdf8');
+  ctx.fillStyle = fg;
+  ctx.fill();
+
+  // Metallic knob
+  const kx = tx + tw * state.slider;
+  let kg = ctx.createRadialGradient(kx - 4, ty - 4, 2, kx, ty, 15);
+  kg.addColorStop(0, '#f1f5f9');
+  kg.addColorStop(0.55, '#64748b');
+  kg.addColorStop(1, '#1e293b');
+  ctx.beginPath();
+  ctx.arc(kx, ty, 14, 0, Math.PI * 2);
+  ctx.fillStyle = kg;
+  ctx.shadowColor = 'rgba(0,0,0,0.7)';
+  ctx.shadowBlur = 8;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // Footer
+  ctx.fillStyle = '#475569';
+  ctx.font = '11px Segoe UI, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Widgets modulaires Cairo : ui_gauge • ui_scope • ui_digit • ui_bargraph • ui_switch • ui_slider', 400, 462);
+}
+
+// ============================================================================
+// SCREEN 2: CAIRO AUTOMOTIVE CLUSTER
+// ============================================================================
+function renderCairoAuto() {
+  let bg = ctx.createRadialGradient(400, 240, 80, 400, 240, 460);
+  bg.addColorStop(0, '#182030');
+  bg.addColorStop(1, '#07090d');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 800, 480);
+
+  // Subtle dashboard hood arc
+  ctx.strokeStyle = 'rgba(148,163,184,0.18)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(20, 420);
+  ctx.quadraticCurveTo(400, -40, 780, 420);
+  ctx.stroke();
+
+  // Top telltale icons bar
+  const icons = [
+    { txt: '◄', col: Math.floor(t * 2) % 2 ? '#22c55e' : '#1e293b', x: 260 },
+    { txt: 'ABS', col: '#1e293b', x: 318 },
+    { txt: '⚡', col: '#1e293b', x: 368 },
+    { txt: '🔥 89°C', col: '#38bdf8', x: 425 },
+    { txt: '⛽ 68%', col: '#f59e0b', x: 495 },
+    { txt: '►', col: '#1e293b', x: 545 }
+  ];
+  ctx.font = '700 15px Segoe UI, sans-serif';
+  ctx.textAlign = 'center';
+  icons.forEach(ic => {
+    ctx.fillStyle = ic.col;
+    ctx.fillText(ic.txt, ic.x, 38);
+  });
+
+  // Left: RPM Tachometer (0..8000)
+  drawCairoGauge(195, 245, 165, state.rpm, 0, 8000, 'RPM x1000', 'tr/m', 6200, '#f59e0b');
+
+  // Right: Speedometer (0..240 km/h)
+  drawCairoGauge(605, 245, 165, state.speed, 0, 240, 'VITESSE', 'km/h', 180, '#38bdf8');
+
+  // Center OLED Trip Computer
+  roundRect(352, 125, 96, 235, 12);
+  ctx.fillStyle = '#090e16';
+  ctx.fill();
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.font = '600 11px Segoe UI, sans-serif';
+  ctx.fillStyle = '#64748b';
+  ctx.fillText('RAPPORT', 400, 148);
+  const gear = state.speed < 25 ? '1' : state.speed < 50 ? '2' : state.speed < 80 ? '3' : state.speed < 115 ? '4' : '5';
+  ctx.font = '700 54px Consolas, monospace';
+  ctx.fillStyle = '#22c55e';
+  ctx.shadowColor = 'rgba(34,197,94,0.6)';
+  ctx.shadowBlur = 12;
+  ctx.fillText(gear, 400, 206);
+  ctx.shadowBlur = 0;
+
+  ctx.font = '600 11px Segoe UI, sans-serif';
+  ctx.fillStyle = '#64748b';
+  ctx.fillText('CONSO', 400, 238);
+  ctx.font = '700 17px Consolas, monospace';
+  ctx.fillStyle = '#e2e8f0';
+  ctx.fillText('6.4 L/100', 400, 258);
+
+  ctx.font = '600 11px Segoe UI, sans-serif';
+  ctx.fillStyle = '#64748b';
+  ctx.fillText('TOTAL', 400, 294);
+  ctx.font = '700 14px Consolas, monospace';
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillText('042 819 km', 400, 314);
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '600 12px Consolas, monospace';
+  ctx.fillText('EXT 18.5°C', 400, 344);
+
+  // Bottom fuel & coolant horizontal gauges
+  const drawMiniBar = (x, y, w, label, frac, col) => {
+    ctx.font = '600 11px Segoe UI, sans-serif';
+    ctx.fillStyle = '#94a3b8';
+    ctx.textAlign = 'left';
+    ctx.fillText(label, x, y - 6);
+    roundRect(x, y, w, 12, 6);
+    ctx.fillStyle = '#111827';
+    ctx.fill();
+    ctx.strokeStyle = '#334155';
+    ctx.stroke();
+    roundRect(x + 2, y + 2, (w - 4) * frac, 8, 4);
+    ctx.fillStyle = col;
+    ctx.fill();
+  };
+  drawMiniBar(95, 444, 220, 'TEMP. EAU  89°C', 0.52, '#38bdf8');
+  drawMiniBar(485, 444, 220, 'CARBURANT  68%', 0.68, '#f59e0b');
+}
+
+// ============================================================================
+// SCREEN 3: CAIRO WEATHER STATION
+// ============================================================================
+function drawSunCloud(cx, cy, r, type) {
+  ctx.save();
+  if (type === 'sun' || type === 'partly') {
+    let sg = ctx.createRadialGradient(cx - r*0.2, cy - r*0.2, r*0.1, cx, cy, r*0.65);
+    sg.addColorStop(0, '#fef08a');
+    sg.addColorStop(0.6, '#f59e0b');
+    sg.addColorStop(1, 'rgba(245,158,11,0)');
+    ctx.beginPath();
+    ctx.arc(cx - (type==='partly'?r*0.25:0), cy - (type==='partly'?r*0.18:0), r*0.55, 0, Math.PI*2);
+    ctx.fillStyle = sg;
+    ctx.fill();
+  }
+  if (type === 'partly' || type === 'cloud' || type === 'rain') {
+    let cg = ctx.createLinearGradient(cx, cy - r*0.3, cx, cy + r*0.4);
+    cg.addColorStop(0, '#f1f5f9');
+    cg.addColorStop(1, '#94a3b8');
+    ctx.fillStyle = cg;
+    ctx.beginPath();
+    ctx.arc(cx - r*0.2, cy + r*0.1, r*0.28, 0, Math.PI*2);
+    ctx.arc(cx + r*0.12, cy + r*0.04, r*0.34, 0, Math.PI*2);
+    ctx.arc(cx + r*0.42, cy + r*0.14, r*0.24, 0, Math.PI*2);
+    ctx.fill();
+  }
+  if (type === 'rain') {
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.5;
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.moveTo(cx + i*14, cy + r*0.45);
+      ctx.lineTo(cx + i*14 - 5, cy + r*0.72);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function renderCairoWeather() {
+  let bg = ctx.createLinearGradient(0, 0, 0, 480);
+  bg.addColorStop(0, '#0f2942');
+  bg.addColorStop(0.55, '#131f33');
+  bg.addColorStop(1, '#0b111c');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 800, 480);
+
+  // Header
+  ctx.font = '600 18px Segoe UI, sans-serif';
+  ctx.fillStyle = '#e2e8f0';
+  ctx.textAlign = 'left';
+  ctx.fillText('STATION METEO — PARIS, FR', 28, 38);
+  ctx.textAlign = 'right';
+  ctx.font = '600 15px Consolas, monospace';
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillText('MAR 29 DEC  •  12:15  •  OPEN-METEO', 772, 38);
+
+  // Main current card
+  roundRect(24, 56, 360, 230, 16);
+  ctx.fillStyle = 'rgba(255,255,255,0.06)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  ctx.stroke();
+
+  drawSunCloud(112, 145, 58, 'partly');
+  ctx.textAlign = 'left';
+  ctx.font = '700 66px Segoe UI, sans-serif';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText('14°', 195, 162);
+  ctx.font = '500 16px Segoe UI, sans-serif';
+  ctx.fillStyle = '#93c5fd';
+  ctx.fillText('Éclaircies', 198, 190);
+  ctx.font = '600 13px Consolas, monospace';
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillText('HUM 64%   VENT 14 km/h   1018 hPa', 42, 260);
+
+  // Temperature curve card (top right)
+  roundRect(402, 56, 374, 230, 16);
+  ctx.fillStyle = 'rgba(255,255,255,0.05)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  ctx.stroke();
+  ctx.font = '600 13px Segoe UI, sans-serif';
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillText('EVOLUTION TEMPERATURE (24H)', 422, 82);
+
+  const pts = [8, 7, 9, 12, 14, 15, 13, 10];
+  const hrs = ['00h','03h','06h','09h','12h','15h','18h','21h'];
+  ctx.beginPath();
+  pts.forEach((v, i) => {
+    const px = 430 + i * 45;
+    const py = 240 - (v - 4) * 11;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  });
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 3;
+  ctx.shadowColor = 'rgba(251,191,36,0.5)';
+  ctx.shadowBlur = 10;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  pts.forEach((v, i) => {
+    const px = 430 + i * 45;
+    const py = 240 - (v - 4) * 11;
+    ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI*2); ctx.fillStyle = '#fef08a'; ctx.fill();
+    ctx.font = '600 11px Consolas, monospace';
+    ctx.fillStyle = '#e2e8f0'; ctx.textAlign = 'center';
+    ctx.fillText(v + '°', px, py - 10);
+    ctx.fillStyle = '#64748b';
+    ctx.fillText(hrs[i], px, 268);
+  });
+
+  // 4-day forecast cards (bottom)
+  const days = [
+    { d: 'MERCREDI',   ic: 'sun',    lo: '6°', hi: '15°', desc: 'Ensoleillé' },
+    { d: 'JEUDI',      ic: 'partly', lo: '7°', hi: '13°', desc: 'Variable' },
+    { d: 'VENDREDI',   ic: 'rain',   lo: '5°', hi: '10°', desc: 'Averses' },
+    { d: 'SAMEDI',     ic: 'cloud',  lo: '4°', hi: '11°', desc: 'Nuageux' }
+  ];
+  days.forEach((d, i) => {
+    const x = 24 + i * 191, y = 304, w = 179, h = 152;
+    roundRect(x, y, w, h, 14);
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.font = '700 13px Segoe UI, sans-serif';
+    ctx.fillStyle = '#93c5fd';
+    ctx.fillText(d.d, x + w/2, y + 26);
+    drawSunCloud(x + w/2, y + 72, 30, d.ic);
+    ctx.font = '700 18px Segoe UI, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(`${d.hi} / ${d.lo}`, x + w/2, y + 124);
+    ctx.font = '500 12px Segoe UI, sans-serif';
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText(d.desc, x + w/2, y + 142);
+  });
+}
+
+// ============================================================================
+// SCREEN 4: LVGL 9 FLAT / MATERIAL DARK COMPARISON
+// ============================================================================
+function renderLvglAll() {
+  ctx.fillStyle = '#12141a';
+  ctx.fillRect(0, 0, 800, 480);
+
+  // LVGL Top Nav Bar
+  ctx.fillStyle = '#1c1f29';
+  ctx.fillRect(0, 0, 800, 44);
+  ctx.font = '600 15px Segoe UI, sans-serif';
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'left';
+  ctx.fillText('LVGL 9.x  •  Mini210s Control Panel', 18, 28);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#a78bfa';
+  ctx.font = '600 13px Segoe UI, sans-serif';
+  ctx.fillText('Material Dark Theme  |  fbdev', 782, 28);
+
+  // Card 1: LVGL Arc Gauge (flat style)
+  roundRect(20, 60, 260, 270, 18);
+  ctx.fillStyle = '#1c1f29';
+  ctx.fill();
+  const cx = 150, cy = 200, r = 84;
+  const val = Math.round((Math.sin(t * 1.4) * 0.35 + 0.55) * 100);
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 16;
+  ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI*0.75, Math.PI*2.25); ctx.strokeStyle = '#2d3242'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI*0.75, Math.PI*0.75 + (val/100)*Math.PI*1.5); ctx.strokeStyle = '#8b5cf6'; ctx.stroke();
+  ctx.lineCap = 'butt';
+  ctx.textAlign = 'center';
+  ctx.font = '700 38px Segoe UI, sans-serif';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(val + '%', cx, cy + 10);
+  ctx.font = '500 13px Segoe UI, sans-serif';
+  ctx.fillStyle = '#9ca3af';
+  ctx.fillText('lv_arc • ADC AIN0', cx, cy + 36);
+  ctx.fillText('Puissance / Charge', cx, 90);
+
+  // Card 2: LVGL Chart (Oscilloscope)
+  roundRect(298, 60, 482, 270, 18);
+  ctx.fillStyle = '#1c1f29';
+  ctx.fill();
+  ctx.textAlign = 'left';
+  ctx.font = '600 14px Segoe UI, sans-serif';
+  ctx.fillStyle = '#e5e7eb';
+  ctx.fillText('lv_chart — Acquisition temps réel', 318, 90);
+
+  // Flat grid
+  ctx.strokeStyle = '#2a2f3d';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 5; i++) {
+    const gy = 115 + i * 44;
+    ctx.beginPath(); ctx.moveTo(318, gy); ctx.lineTo(760, gy); ctx.stroke();
+  }
+  ctx.beginPath();
+  for (let i = 0; i < state.scopeBuf.length; i++) {
+    const px = 318 + (i / (state.scopeBuf.length - 1)) * 442;
+    const py = 205 - state.scopeBuf[i] * 72;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Bottom Card 1: LVGL Toggle Switches (Material pill style)
+  roundRect(20, 346, 368, 114, 18);
+  ctx.fillStyle = '#1c1f29';
+  ctx.fill();
+  ctx.font = '600 13px Segoe UI, sans-serif';
+  ctx.fillStyle = '#9ca3af';
+  ctx.fillText('lv_switch — GPIO LED1..4', 36, 370);
+  for (let i = 0; i < 4; i++) {
+    const sx = 34 + i * 88, sy = 388;
+    const on = state.leds[i];
+    roundRect(sx, sy, 64, 34, 17);
+    ctx.fillStyle = on ? '#8b5cf6' : '#323846';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(on ? sx + 47 : sx + 17, sy + 17, 13, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.font = '600 12px Segoe UI, sans-serif';
+    ctx.fillStyle = '#cbd5e1';
+    ctx.textAlign = 'center';
+    ctx.fillText(`LED${i+1}`, sx + 32, sy + 52);
+  }
+
+  // Bottom Card 2: LVGL Slider
+  roundRect(404, 346, 376, 114, 18);
+  ctx.fillStyle = '#1c1f29';
+  ctx.fill();
+  ctx.textAlign = 'left';
+  ctx.font = '600 13px Segoe UI, sans-serif';
+  ctx.fillStyle = '#9ca3af';
+  ctx.fillText('lv_slider — Luminosité', 424, 374);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#a78bfa';
+  ctx.fillText(Math.round(state.slider * 100) + '%', 756, 374);
+
+  roundRect(425, 405, 325, 10, 5);
+  ctx.fillStyle = '#2d3242';
+  ctx.fill();
+  roundRect(425, 405, 325 * state.slider, 10, 5);
+  ctx.fillStyle = '#8b5cf6';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(425 + 325 * state.slider, 410, 14, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+}
+
+// ============================================================================
+// SCREEN 5: LVGL 9 AUTO + WEATHER SPLIT
+// ============================================================================
+function renderLvglAuto() {
+  ctx.fillStyle = '#0f1117';
+  ctx.fillRect(0, 0, 800, 480);
+
+  // Left EV / Modern Flat Cluster
+  roundRect(20, 20, 470, 440, 22);
+  ctx.fillStyle = '#181c26';
+  ctx.fill();
+
+  const cx = 255, cy = 225, r = 148;
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 22;
+  ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI*0.75, Math.PI*2.25); ctx.strokeStyle = '#262c3d'; ctx.stroke();
+  let ag = ctx.createLinearGradient(cx - r, cy, cx + r, cy);
+  ag.addColorStop(0, '#06b6d4'); ag.addColorStop(0.7, '#3b82f6'); ag.addColorStop(1, '#ef4444');
+  ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI*0.75, Math.PI*0.75 + (state.speed/240)*Math.PI*1.5); ctx.strokeStyle = ag; ctx.stroke();
+  ctx.lineCap = 'butt';
+
+  ctx.textAlign = 'center';
+  ctx.font = '700 82px Segoe UI, sans-serif';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(Math.round(state.speed), cx, cy + 20);
+  ctx.font = '600 18px Segoe UI, sans-serif';
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillText('km/h', cx, cy + 52);
+  ctx.fillStyle = '#22c55e';
+  ctx.font = '700 22px Segoe UI, sans-serif';
+  ctx.fillText('D  •  ' + Math.round(state.rpm) + ' RPM', cx, cy + 125);
+
+  // Right Weather Widget Card (LVGL flat style)
+  roundRect(508, 20, 272, 440, 22);
+  ctx.fillStyle = '#181c26';
+  ctx.fill();
+  ctx.textAlign = 'left';
+  ctx.font = '600 16px Segoe UI, sans-serif';
+  ctx.fillStyle = '#a78bfa';
+  ctx.fillText('Météo • Paris', 532, 56);
+  drawSunCloud(576, 126, 40, 'partly');
+  ctx.font = '700 50px Segoe UI, sans-serif';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText('14°', 636, 140);
+  ctx.font = '500 14px Segoe UI, sans-serif';
+  ctx.fillStyle = '#9ca3af';
+  ctx.fillText('Éclaircies • Hum 64%', 532, 186);
+
+  const rows = [
+    ['Mercredi', 'Ensoleillé', '15° / 6°'],
+    ['Jeudi',    'Variable',   '13° / 7°'],
+    ['Vendredi', 'Averses',    '10° / 5°'],
+    ['Samedi',   'Nuageux',    '11° / 4°']
+  ];
+  rows.forEach((rw, i) => {
+    const ry = 216 + i * 56;
+    roundRect(526, ry, 236, 46, 12);
+    ctx.fillStyle = '#232838';
+    ctx.fill();
+    ctx.font = '600 14px Segoe UI, sans-serif';
+    ctx.fillStyle = '#e5e7eb'; ctx.textAlign = 'left';
+    ctx.fillText(rw[0], 540, ry + 28);
+    ctx.fillStyle = '#9ca3af'; ctx.font = '500 12px Segoe UI, sans-serif';
+    ctx.fillText(rw[1], 620, ry + 28);
+    ctx.fillStyle = '#38bdf8'; ctx.font = '700 14px Segoe UI, sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(rw[2], 748, ry + 28);
+  });
+}
+
+// Animation loop
+function tick() {
+  if (document.getElementById('chkAnim').checked) {
+    t += 0.03;
+    const sample = Math.sin(t * 5) * 0.55 + Math.sin(t * 13) * 0.25 + (Math.random() - 0.5) * 0.06;
+    state.scopeBuf.shift();
+    state.scopeBuf.push(sample);
+    state.speed = 92 + Math.sin(t * 0.7) * 58 + Math.sin(t * 1.9) * 14;
+    state.rpm   = 1400 + (state.speed / 165) * 5400 + Math.sin(t * 3.1) * 180;
+  }
+
+  if (mode === 'cairo_lab') renderCairoLab();
+  else if (mode === 'cairo_auto') renderCairoAuto();
+  else if (mode === 'cairo_weather') renderCairoWeather();
+  else if (mode === 'lvgl_all') renderLvglAll();
+  else if (mode === 'lvgl_auto') renderLvglAuto();
+
+  requestAnimationFrame(tick);
+}
+tick();
+</script>
+</body>
+</html>

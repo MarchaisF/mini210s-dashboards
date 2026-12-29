@@ -1,0 +1,5 @@
+*.o
+mini210s-cairo-fbdev
+mini210s-cairo-sdl2
+mini210s-lvgl-fbdev
+lvgl-dashboard/lvgl/
