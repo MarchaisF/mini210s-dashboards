@@ -203,7 +203,7 @@ function roundRect(x, y, w, h, r) {
 // ============================================================================
 // CAIRO HELPER: Photorealistic Metallic Analog Gauge
 // ============================================================================
-function drawCairoGauge(cx, cy, R, value, minV, maxV, label, unit, redStart, accent='#38bdf8') {
+function drawCairoGauge(cx, cy, R, value, minV, maxV, label, unit, redStart, accent='#38bdf8', majorCount=8, decimals=0) {
   ctx.save();
   // Outer drop shadow
   ctx.shadowColor = 'rgba(0,0,0,0.75)';
@@ -259,7 +259,6 @@ function drawCairoGauge(cx, cy, R, value, minV, maxV, label, unit, redStart, acc
   ctx.stroke();
 
   // Ticks & numbers
-  const majorCount = 8;
   const minorPerMajor = 5;
   const totalTicks = majorCount * minorPerMajor;
   for (let i = 0; i <= totalTicks; i++) {
@@ -282,7 +281,7 @@ function drawCairoGauge(cx, cy, R, value, minV, maxV, label, unit, redStart, acc
       ctx.fillStyle = vTick >= redStart ? '#f87171' : '#cbd5e1';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const txt = maxV >= 1000 ? (vTick / 1000).toFixed(0) : Math.round(vTick).toString();
+      const txt = maxV >= 1000 ? (vTick / 1000).toFixed(decimals) : vTick.toFixed(decimals);
       ctx.fillText(txt, cx + Math.cos(a) * rt, cy + Math.sin(a) * rt);
     }
   }
@@ -376,7 +375,7 @@ function renderCairoLab() {
 
   // Analog Gauge (left): 0.0..3.5 V in 0.5 V steps
   const adcVal = Math.round((Math.sin(t * 1.4) * 0.35 + 0.55) * 4095);
-  drawCairoGauge(175, 188, 120, adcVal * 3.3 / 4095 * 1000, 0, 3500, 'ADC AIN0 (V)', 'mV', 2800, '#38bdf8');
+  drawCairoGauge(175, 188, 120, adcVal * 3.3 / 4095 * 1000, 0, 3500, 'ADC AIN0 (V)', 'mV', 2800, '#38bdf8', 7, 1);
 
   // Oscilloscope panel (top right) with Y-axis labels
   const ox = 335, oy = 52, ow = 445, oh = 196;
