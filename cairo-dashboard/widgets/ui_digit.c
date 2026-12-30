@@ -1,3 +1,9 @@
+/*
+ * Cairo Widget — OLED Digital Readout Box (Implementation)
+ * ========================================================
+ * Draws a recessed dark panel with subtle border and crisp bold value readout.
+ */
+
 #include "ui_digit.h"
 
 #include <stdio.h>

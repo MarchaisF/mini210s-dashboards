@@ -1,3 +1,10 @@
+/*
+ * Cairo Widget — Illuminated Toggle Switch (Implementation)
+ * =========================================================
+ * Detects rising-edge touch events inside its bounding box and renders a
+ * backlit industrial switch pill.
+ */
+
 #include "ui_switch.h"
 
 bool ui_switch_handle(ui_switch_t *sw, const ui_input_t *in)

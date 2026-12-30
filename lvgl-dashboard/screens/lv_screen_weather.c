@@ -1,3 +1,10 @@
+/*
+ * LVGL Dashboard — Tab 3: Weather Station
+ * =======================================
+ * Renders current weather with vector pictograms, a 24-hour lv_chart curve,
+ * and 4 daily forecast cards fed by common/weather_client.c.
+ */
+
 #include "lv_screens.h"
 
 #include <stdio.h>

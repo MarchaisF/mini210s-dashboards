@@ -1,3 +1,9 @@
+/*
+ * Cairo Widget — Illuminated Toggle Switch (Public API)
+ * =====================================================
+ * Touch toggle button with ON/OFF state (used for Mini210s LED1..LED4).
+ */
+
 #ifndef UI_SWITCH_H
 #define UI_SWITCH_H
 

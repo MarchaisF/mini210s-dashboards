@@ -1,3 +1,9 @@
+/*
+ * LVGL Dashboard — Screen Builders & Periodic Update Callbacks
+ * ============================================================
+ * Declares create() and tick() entry points for the 3 LVGL 9.2 dashboard tabs.
+ */
+
 #ifndef LV_SCREENS_H
 #define LV_SCREENS_H
 

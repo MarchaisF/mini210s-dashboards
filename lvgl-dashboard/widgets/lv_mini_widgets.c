@@ -1,3 +1,10 @@
+/*
+ * LVGL Dashboard — Reusable Custom Widget Helpers (Implementation)
+ * ================================================================
+ * Implements dark card containers, zero-offset centered lv_scale analog needle
+ * dials, and vector weather pictograms without external image assets.
+ */
+
 #include "lv_mini_widgets.h"
 
 #include <stdio.h>

@@ -1,3 +1,10 @@
+/*
+ * Cairo Widget — Phosphor Oscilloscope (Implementation)
+ * =====================================================
+ * Draws a dark CRT-style graticule, Y-axis voltage labels, and a glowing
+ * multi-pass trace from a circular sample ring buffer.
+ */
+
 #include "ui_scope.h"
 
 #include <stdio.h>

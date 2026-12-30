@@ -1,3 +1,10 @@
+/*
+ * Cairo Dashboard — Screen 3: Weather Station
+ * ===========================================
+ * Displays current conditions (vector icon, temperature, wind, humidity),
+ * a 24-hour temperature spline graph, and a 4-day forecast card row.
+ */
+
 #include "screens.h"
 #include "../widgets/ui_weather.h"
 

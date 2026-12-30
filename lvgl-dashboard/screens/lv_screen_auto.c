@@ -1,3 +1,10 @@
+/*
+ * LVGL Dashboard — Tab 2: Automotive Cluster (lv_scale Needle Gauges)
+ * ===================================================================
+ * Uses LVGL 9's lv_scale widget inside zero-padding circular bezel containers
+ * to render accurately centered analog RPM (0..8000) and Speed (0..240) needles.
+ */
+
 #include "lv_screens.h"
 #include "../widgets/lv_mini_widgets.h"
 

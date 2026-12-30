@@ -1,3 +1,11 @@
+/*
+ * Cairo Dashboard — PC Desktop SDL2 Preview Backend
+ * =================================================
+ * Wraps a Cairo ARGB32 image surface in a streaming SDL2 texture so the exact
+ * 800x480 Mini210s dashboard can be developed and tested on a host PC with
+ * mouse input instead of the Goodix GT801 touchscreen.
+ */
+
 #include "display.h"
 
 #include <SDL2/SDL.h>

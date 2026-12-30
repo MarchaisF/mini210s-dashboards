@@ -1,3 +1,11 @@
+/*
+ * Cairo Dashboard — Screen 2: Automotive Instrument Cluster
+ * =========================================================
+ * Renders dual brushed-metal analog gauges (RPM 0..8000 with redline and
+ * Speed 0..240 km/h), gear indicator, trip computer, and coolant/fuel bars.
+ * In Hardware mode on Mini210s, the onboard AIN0 potentiometer acts as throttle.
+ */
+
 #include "screens.h"
 #include "../widgets/ui_gauge.h"
 

@@ -1,4 +1,12 @@
 /*
+ * LVGL v9.2 Configuration for FriendlyARM Mini210s (800x480 Linux fbdev)
+ * ======================================================================
+ * Enables native Linux framebuffer (/dev/fb0) and evdev (/dev/input/event*)
+ * drivers, 32-bit XRGB8888 color depth, Montserrat fonts, and required widgets
+ * (lv_scale, lv_arc, lv_chart, lv_led, lv_bar, lv_switch, lv_slider, lv_tabview).
+ */
+
+/*
  * Minimal LVGL 9.2 configuration for FriendlyARM Mini210s (800x480, 32-bpp ARGB8888)
  * Uses native Linux /dev/fb0 + evdev touchscreen drivers (no X11/Wayland needed).
  */

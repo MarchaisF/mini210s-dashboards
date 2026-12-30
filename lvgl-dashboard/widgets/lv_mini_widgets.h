@@ -1,3 +1,10 @@
+/*
+ * LVGL Dashboard — Reusable Custom Widget Helpers (Public API)
+ * ============================================================
+ * Helper constructors for styled cards, circular needle gauges (lv_scale),
+ * and procedural vector weather icons built on top of LVGL 9 primitives.
+ */
+
 #ifndef LV_MINI_WIDGETS_H
 #define LV_MINI_WIDGETS_H
 

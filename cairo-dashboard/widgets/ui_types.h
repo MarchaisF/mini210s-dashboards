@@ -1,3 +1,10 @@
+/*
+ * Cairo Dashboard — Shared Geometry, Input & Drawing Helpers
+ * ==========================================================
+ * Common rectangle hit-testing, touch/pointer state (ui_input_t), rounded
+ * rectangle path builder, and centered text rendering helpers.
+ */
+
 #ifndef UI_TYPES_H
 #define UI_TYPES_H
 

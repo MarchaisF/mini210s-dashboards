@@ -1,3 +1,12 @@
+/*
+ * Cairo Dashboard — Screen Lifecycle Declarations
+ * ===============================================
+ * Declares init/update_draw/destroy entry points for the 3 dashboard screens:
+ *   - screen_lab     : Lab instruments, oscilloscope, LEDs, K1..K4, backlight
+ *   - screen_auto    : Automotive dual needle cluster (RPM + Speed)
+ *   - screen_weather : Weather station (current + 24h curve + 4-day forecast)
+ */
+
 #ifndef CAIRO_SCREENS_H
 #define CAIRO_SCREENS_H
 

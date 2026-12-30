@@ -1,3 +1,12 @@
+/*
+ * Cairo Dashboard — Abstract Display & Input Backend Interface
+ * ============================================================
+ * Decouples all screens and widgets from the underlying platform so the same
+ * Cairo 2D code runs unmodified on:
+ *   - display_fbdev.c : Mini210s /dev/fb0 + Goodix GT801 evdev touchscreen
+ *   - display_sdl2.c  : PC desktop SDL2 window + mouse
+ */
+
 #ifndef CAIRO_DISPLAY_H
 #define CAIRO_DISPLAY_H
 

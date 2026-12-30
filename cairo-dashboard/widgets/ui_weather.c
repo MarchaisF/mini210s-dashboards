@@ -1,3 +1,10 @@
+/*
+ * Cairo Widget — Vector Weather Icons & Forecast Chart (Implementation)
+ * =====================================================================
+ * Draws sun, cloud, rain, snow, and storm icons using pure Cairo paths (with
+ * explicit cairo_new_sub_path() before arcs to avoid stray connecting lines).
+ */
+
 #include "ui_weather.h"
 
 #include <stdio.h>

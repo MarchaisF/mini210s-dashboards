@@ -1,3 +1,10 @@
+/*
+ * Cairo Widget — Touch Slider Control (Implementation)
+ * ====================================================
+ * Handles pointer press/drag hit-testing and draws a filled track with metallic
+ * thumb knob (used for Mini210s 1-wire LCD backlight brightness).
+ */
+
 #include "ui_slider.h"
 
 #include <stdio.h>

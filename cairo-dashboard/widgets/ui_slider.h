@@ -1,3 +1,9 @@
+/*
+ * Cairo Widget — Touch Slider Control (Public API)
+ * ================================================
+ * Horizontal touch/mouse slider (0.0..1.0) with drag tracking and live readout.
+ */
+
 #ifndef UI_SLIDER_H
 #define UI_SLIDER_H
 

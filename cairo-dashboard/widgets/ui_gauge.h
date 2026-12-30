@@ -1,3 +1,10 @@
+/*
+ * Cairo Widget — Realistic Analog Dial Gauge (Public API)
+ * =======================================================
+ * Configurable circular instrument gauge with metallic bezel, custom tick
+ * steps, colored warning/redline arcs, and smooth damped needle animation.
+ */
+
 #ifndef UI_GAUGE_H
 #define UI_GAUGE_H
 

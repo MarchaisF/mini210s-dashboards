@@ -1,3 +1,11 @@
+/*
+ * LVGL Dashboard — Tab 1: Lab & Oscilloscope
+ * ==========================================
+ * Builds a Material Dark control screen featuring an lv_arc voltage gauge,
+ * lv_chart rolling oscilloscope, lv_bar CPU load meter, 4 LED1..LED4 switches,
+ * 4 K1..K4 lv_led push-button indicators, and a 1-wire backlight lv_slider.
+ */
+
 #include "lv_screens.h"
 #include "../widgets/lv_mini_widgets.h"
 

@@ -1,3 +1,11 @@
+/*
+ * Weather Client Public API (Open-Meteo HTTP JSON + Offline Demo Fallback)
+ * ========================================================================
+ * Defines the data structures shared by the Cairo and LVGL weather screens:
+ * current temperature/humidity/wind/WMO code, 24-hour temperature curve,
+ * and 4-day min/max forecast.
+ */
+
 #ifndef WEATHER_CLIENT_H
 #define WEATHER_CLIENT_H
 

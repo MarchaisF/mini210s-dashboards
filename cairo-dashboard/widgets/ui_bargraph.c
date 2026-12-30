@@ -1,3 +1,9 @@
+/*
+ * Cairo Widget — Segmented Bargraph (Implementation)
+ * ==================================================
+ * Renders an industrial segmented meter bar with threshold coloring and value text.
+ */
+
 #include "ui_bargraph.h"
 
 #include <stdio.h>

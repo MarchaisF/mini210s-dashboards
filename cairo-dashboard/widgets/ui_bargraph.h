@@ -1,3 +1,9 @@
+/*
+ * Cairo Widget — Segmented Horizontal/Vertical Bargraph (Public API)
+ * ==================================================================
+ * Displays a 0..100% normalized level with green/amber/red color thresholds.
+ */
+
 #ifndef UI_BARGRAPH_H
 #define UI_BARGRAPH_H
 

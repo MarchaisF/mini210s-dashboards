@@ -1,3 +1,9 @@
+/*
+ * Cairo Widget — Vector Weather Icons & Forecast Chart (Public API)
+ * =================================================================
+ * Maps WMO weather codes to procedural vector icons and plots 24h temperature.
+ */
+
 #ifndef UI_WEATHER_H
 #define UI_WEATHER_H
 

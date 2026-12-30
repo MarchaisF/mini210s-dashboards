@@ -1,3 +1,9 @@
+/*
+ * Cairo Widget — Phosphor Oscilloscope (Public API)
+ * =================================================
+ * Rolling ring-buffer waveform plotter with configurable Y-axis range and grid.
+ */
+
 #ifndef UI_SCOPE_H
 #define UI_SCOPE_H
 

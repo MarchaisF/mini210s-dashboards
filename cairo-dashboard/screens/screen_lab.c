@@ -1,3 +1,12 @@
+/*
+ * Cairo Dashboard — Screen 1: Lab & Oscilloscope
+ * ==============================================
+ * Combines an analog 0..3.5 V gauge (AIN0 potentiometer), a phosphor-style
+ * rolling oscilloscope with Y-axis scale, an OLED numeric readout, a CPU load
+ * bargraph, 4 interactive LED1..LED4 switches, 4 K1..K4 push-button status
+ * indicators, and a 1-wire LCD backlight brightness slider.
+ */
+
 #include "screens.h"
 #include "../widgets/ui_bargraph.h"
 #include "../widgets/ui_digit.h"

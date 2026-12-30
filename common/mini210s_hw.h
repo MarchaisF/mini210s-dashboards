@@ -1,3 +1,13 @@
+/*
+ * FriendlyARM Mini210s — Shared Hardware Abstraction Layer (Public API)
+ * =====================================================================
+ * Provides a unified interface for both the Cairo and LVGL dashboards to
+ * access Mini210s Linux sysfs/evdev peripherals (ADC AIN0 potentiometer,
+ * 4 user LEDs, 4 GPIO push-buttons K1..K4, 1-wire LCD backlight, /proc/stat
+ * CPU load, and Goodix GT801 touchscreen auto-detection) with transparent
+ * automatic fallback to simulation mode when running on a PC.
+ */
+
 #ifndef MINI210S_HW_H
 #define MINI210S_HW_H
 

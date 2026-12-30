@@ -1,3 +1,10 @@
+/*
+ * Cairo Widget — Illuminated Status LED Indicator (Implementation)
+ * ================================================================
+ * Draws a radial-gradient glowing LED lens when active and a dim unlit lens
+ * when inactive, with a centered caption below.
+ */
+
 #include "ui_led.h"
 
 void ui_led_draw(cairo_t *cr, const ui_led_t *led, bool on)

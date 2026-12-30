@@ -1,3 +1,11 @@
+/*
+ * Cairo Widget — Realistic Analog Dial Gauge (Implementation)
+ * ===========================================================
+ * Pre-renders the static dial background (brushed bezel, tick marks, labels,
+ * glass reflection) into a cached Cairo surface for high performance on
+ * Cortex-A8, and only redraws the dynamic needle and digital readout per frame.
+ */
+
 #include "ui_gauge.h"
 
 #include <stdio.h>

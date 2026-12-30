@@ -1,3 +1,9 @@
+/*
+ * Cairo Widget — OLED Digital Readout Box (Public API)
+ * ====================================================
+ * High-contrast dark numeric display panel with label and engineering unit.
+ */
+
 #ifndef UI_DIGIT_H
 #define UI_DIGIT_H
 

@@ -10,6 +10,7 @@ Ce dépôt propose **deux implémentations complètes et indépendantes** côte 
 | :--- | :--- | :--- | :--- |
 | **[`cairo-dashboard/`](./cairo-dashboard/)** | **Réaliste / Industriel** (biseaux aluminium, reflets de verre, oscilloscope phosphore, météo vectorielle) | `libcairo2-dev` (léger, compilé en ~2 s) | `/dev/fb0` + `evdev` (Mini210s) & `SDL2` (PC) |
 | **[`lvgl-dashboard/`](./lvgl-dashboard/)** | **Moderne Flat / Material Dark** (compteurs à aiguille `lv_scale`, `lv_arc`, `lv_chart`, `lv_switch`, `lv_slider`) | LVGL officiel `v9.2.2` (`make fetch-lvgl`) | `fbdev` + `evdev` natifs Linux (Mini210s) |
+| **[`dual-sdl2-drm/`](./dual-sdl2-drm/)** | **Double écran SDL2 + DRM/KMS** (LCD `800×480` bargraphes + HDMI `1920×1080` oscilloscope indépendants, double-buffering sans tearing) | `libsdl2-dev`, `libdrm-dev` | `/dev/dri/card0` direct (sans Xorg/Wayland/GPU 3D) |
 | **[`preview/dashboard-preview.html`](./preview/dashboard-preview.html)** | Aperçu interactif `800×480` comparant les deux styles | N'importe quel navigateur | Aperçu immédiat sans compilation |
 
 ---
@@ -52,4 +53,13 @@ cd lvgl-dashboard
 make fetch-lvgl     # clone LVGL v9.2.2 (une seule fois)
 make -j$(nproc)
 sudo ./mini210s-lvgl-fbdev
+```
+
+### 3. Compiler et lancer l'exemple double écran SDL2 + DRM/KMS (LCD `800×480` + HDMI `1920×1080`)
+
+```bash
+sudo apt install libsdl2-dev libdrm-dev
+cd dual-sdl2-drm
+make
+sudo ./mini210s-dual-sdl2        # tourne jusqu'à Ctrl+C (ou durée en secondes en argument)
 ```

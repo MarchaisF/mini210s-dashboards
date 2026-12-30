@@ -1,3 +1,16 @@
+/*
+ * FriendlyARM Mini210s — Shared Hardware Abstraction Layer (Implementation)
+ * =========================================================================
+ * Probes Linux sysfs and evdev interfaces at startup:
+ *   - ADC AIN0   : /sys/bus/iio/devices/iio:device0/in_voltage0_raw (0..4095 -> 0..3.3 V)
+ *   - LEDs       : /sys/class/leds/led1..led4/brightness
+ *   - Backlight  : /sys/class/backlight/mini210s-1wire-backlight/brightness (0..127)
+ *   - Buttons    : /dev/input/event* matching "gpio-keys" (KEY_1..KEY_4 -> K1..K4)
+ *   - Touch      : /dev/input/event* matching "Goodix" capacitive controller (i2c-2 @ 0x55)
+ *   - CPU Load   : /proc/stat delta jiffies (total vs idle+iowait)
+ * When hardware nodes are absent (e.g. desktop PC preview), sim_mode is enabled.
+ */
+
 #define _GNU_SOURCE
 #include "mini210s_hw.h"
 

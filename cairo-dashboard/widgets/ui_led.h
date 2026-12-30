@@ -1,3 +1,9 @@
+/*
+ * Cairo Widget — Illuminated Status LED Indicator (Public API)
+ * ============================================================
+ * Circular status lamp (used for Mini210s K1..K4 push-button feedback).
+ */
+
 #ifndef UI_LED_H
 #define UI_LED_H
 

@@ -1,3 +1,12 @@
+/*
+ * Weather Client Implementation (Open-Meteo API via curl + Demo Dataset)
+ * ======================================================================
+ * Fetches live forecasts from https://api.open-meteo.com/v1/forecast using
+ * popen("curl ...") with lightweight JSON scanning (no external JSON library
+ * required), and gracefully falls back to a realistic offline demo dataset
+ * when --live-weather is not set or the network is unavailable.
+ */
+
 #define _GNU_SOURCE
 #include "weather_client.h"
 

@@ -1,3 +1,13 @@
+/*
+ * Cairo Dashboard — Native Linux Framebuffer (/dev/fb0) & evdev Backend
+ * =====================================================================
+ * Renders Cairo frames into an off-screen ARGB32 image surface and copies the
+ * completed frame in a single memcpy() to the mmap'd /dev/fb0 buffer to
+ * minimize tearing and CPU overhead on the single-core S5PV210 Cortex-A8.
+ * Also silences the fbcon text cursor (KD_GRAPHICS + cursor_blink=0) and reads
+ * calibrated absolute touch coordinates from Goodix GT801 via /dev/input/event*.
+ */
+
 #define _GNU_SOURCE
 #include "display.h"
 #include "../../common/mini210s_hw.h"
